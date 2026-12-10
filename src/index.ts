@@ -41,6 +41,15 @@ import { editorRobotsTag, ROBOTS_TXT } from "./seo";
 import { renderSvg, renderVerticalSvg } from "./svg";
 import { packTextDrawer } from "./textdraw";
 import { renderQrErrorSvg, renderQrSvg } from "./qr";
+import {
+  checkOgImage,
+  normalizeOgPath,
+  OG_IMAGE_PATH_RE,
+  OG_MAX_BYTES,
+  ogHash,
+  ogImagePath,
+  ogR2Key,
+} from "./ogimage";
 
 const NO_STORE_HEADERS = {
   "cache-control": "no-store, no-cache, must-revalidate, max-age=0",
@@ -123,14 +132,17 @@ function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function renderEditorHtml(url: URL): string {
-  // 拡張子なしパスならその状態の SVG を OGP 画像に
+function renderEditorHtml(url: URL, ogPngPath: string | null): string {
+  // 𝕏 シェアで PNG が上がっていればそれを、無ければその状態の SVG を OGP 画像に
+  // (SVG は 𝕏 のカードには出ないが、Discord / Cosense などは表示する)。
   // それ以外（"/"）はトップページ用デフォルト画像
   const trimmed = url.pathname.replace(/^\/+/, "");
   const hasState = trimmed.length > 0;
-  const ogPath = hasState
-    ? "/" + trimmed.replace(/\/$/, "") + ".svg"
-    : "/cosense-icon.svg";
+  const ogPath = ogPngPath
+    ? ogPngPath
+    : hasState
+      ? "/" + trimmed.replace(/\/$/, "") + ".svg"
+      : "/cosense-icon.svg";
   const ogImage = url.origin + ogPath;
   const ogUrl = url.origin + url.pathname;
   return editorHtml
@@ -138,14 +150,24 @@ function renderEditorHtml(url: URL): string {
     .replace(/__OG_URL__/g, escapeHtml(ogUrl));
 }
 
-function editorResponse(url: URL): Response {
+// 𝕏 シェアで上げたカード画像があれば、その配信パスを返す。R2 は head だけで本体は読まない
+async function findOgPng(url: URL, env: RegistryEnv): Promise<string | null> {
+  const normalized = normalizeOgPath(url.pathname);
+  if (!normalized) return null;
+  const hash = await ogHash(normalized);
+  const head = await env.ICON_PATHS.head(ogR2Key(hash));
+  return head ? ogImagePath(hash) : null;
+}
+
+async function editorResponse(url: URL, env: RegistryEnv): Promise<Response> {
   const headers: Record<string, string> = {
     "content-type": "text/html; charset=utf-8",
     "cache-control": "public, max-age=300",
   };
   const robots = editorRobotsTag(url.pathname);
   if (robots) headers["x-robots-tag"] = robots;
-  return new Response(renderEditorHtml(url), { headers });
+  const ogPng = await findOgPng(url, env);
+  return new Response(renderEditorHtml(url, ogPng), { headers });
 }
 
 // favicon / OGP 用デフォルト画像 (cosense-icon ロゴ風)
@@ -681,6 +703,82 @@ async function handleRegister(
   return Response.json({ ok: true, key: hash });
 }
 
+// 𝕏 シェアのカード画像を受け取って R2 へ置く。描画はエディタ (ブラウザ) が済ませているので、
+// ここでは「1200×630 の PNG か」だけを確かめる (中身がパスと一致するかは検証できない。
+// SVG の登録と同じく Turnstile で機械的な投入を止める)。
+// 同じパスへの再アップロードは上書きする (today / countdown は共有した時点の絵になる)。
+async function handleOgUpload(
+  request: Request,
+  env: RegistryEnv,
+  ctx: ExecutionContext,
+): Promise<Response> {
+  if (!env.TURNSTILE_SECRET) {
+    return new Response("turnstile not configured", { status: 503 });
+  }
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (declared > OG_MAX_BYTES + 64 * 1024) {
+    return new Response("image too large", { status: 413 });
+  }
+
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return new Response("invalid form", { status: 400 });
+  }
+  const pathname = form.get("pathname");
+  const token = form.get("turnstileToken");
+  const image = form.get("image");
+  if (typeof pathname !== "string" || typeof token !== "string" || !(image instanceof File)) {
+    return new Response("missing fields", { status: 400 });
+  }
+
+  const ip = request.headers.get("cf-connecting-ip") ?? undefined;
+  const ok = await verifyTurnstile(token, env.TURNSTILE_SECRET, ip);
+  if (!ok) return new Response("turnstile failed", { status: 403 });
+
+  const normalized = normalizeOgPath(pathname);
+  if (!normalized || !parsePath(normalized)) {
+    return new Response("invalid pathname", { status: 400 });
+  }
+
+  const bytes = new Uint8Array(await image.arrayBuffer());
+  const check = checkOgImage(bytes);
+  if (!check.ok) return new Response(check.message, { status: check.status });
+
+  const hash = await ogHash(normalized);
+  await env.ICON_PATHS.put(ogR2Key(hash), bytes, {
+    httpMetadata: { contentType: "image/png" },
+  });
+  const path = ogImagePath(hash);
+  // 上書きしたときに古い絵がエッジに残らないように
+  ctx.waitUntil(caches.default.delete(new URL(path, request.url).toString()));
+  return Response.json({ ok: true, path });
+}
+
+async function handleOgImage(
+  url: URL,
+  hash: string,
+  env: RegistryEnv,
+  ctx: ExecutionContext,
+): Promise<Response> {
+  const cache = caches.default;
+  const cacheKey = new Request(url.origin + url.pathname, { method: "GET" });
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+
+  const obj = await env.ICON_PATHS.get(ogR2Key(hash));
+  if (!obj) return new Response("Not Found", { status: 404 });
+  const response = new Response(obj.body, {
+    headers: {
+      "content-type": "image/png",
+      "cache-control": "public, max-age=86400",
+    },
+  });
+  ctx.waitUntil(cache.put(cacheKey, response.clone()));
+  return response;
+}
+
 export default {
   async fetch(
     request: Request,
@@ -690,7 +788,7 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/" || url.pathname === "") {
-      return editorResponse(url);
+      return editorResponse(url, env);
     }
 
     if (url.pathname === "/robots.txt") {
@@ -707,6 +805,21 @@ export default {
         return new Response("Method Not Allowed", { status: 405 });
       }
       return handleRegister(request, env);
+    }
+
+    if (url.pathname === "/api/og") {
+      if (request.method !== "POST") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handleOgUpload(request, env, ctx);
+    }
+
+    const ogMatch = OG_IMAGE_PATH_RE.exec(url.pathname);
+    if (ogMatch) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      return handleOgImage(url, ogMatch[1]!, env, ctx);
     }
 
     if (url.pathname === "/api/font-css") {
@@ -766,7 +879,7 @@ export default {
     // 拡張子 .svg が無い場合はエディタを返す (URL = ステート の対応関係)
     const isSvgRequest = url.pathname.toLowerCase().endsWith(".svg");
     if (!isSvgRequest) {
-      return editorResponse(url);
+      return editorResponse(url, env);
     }
 
     return handleIcon(url, parsed, env, request, ctx);

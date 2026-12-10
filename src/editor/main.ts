@@ -17,7 +17,7 @@ import {
   setupPreviewResize,
 } from "./previewResize";
 import { applyColors, applyFont } from "./presets";
-import { downloadPng, downloadSvg } from "./download";
+import { downloadPng, downloadSvg, svgToOgPngBlob } from "./download";
 import { buildSvgFromFont, buildVerticalSvgFromFont, ensureFont } from "./pathify";
 import { initHistory, redo, scheduleSnapshot, snapshotNow, undo } from "./history";
 import { setupEmojiPicker } from "./emoji";
@@ -36,6 +36,7 @@ import {
   needsRegistration,
   registerCurrentPath,
   registrationKind,
+  uploadOgImage,
 } from "./register";
 import {
   build,
@@ -48,6 +49,7 @@ import {
   isWrapMode,
 } from "./state";
 import { setupTurnstileWidget } from "./turnstile";
+import { buildXIntentUrl } from "./xshare";
 
 const COPY_PRIMARY_LABEL = "Cosense 記法をコピー";
 const COPY_PRIMARY_REGISTER_LABEL = "URL を作ってコピー";
@@ -113,9 +115,7 @@ function update(): void {
   applyPreviewRadius(+$input("radius").value);
   const readout = document.getElementById("sizeReadout");
   if (readout) {
-    const swap = rot === 90 || rot === 270;
-    const ow = swap ? h : w;
-    const oh = swap ? w : h;
+    const { width: ow, height: oh } = currentOuterSize();
     readout.textContent = `${ow} × ${oh} px`;
   }
   const rotLabel = document.getElementById("rotateLabel");
@@ -138,6 +138,15 @@ function update(): void {
     revokePreviewUrl();
     setPreviewToUrl(path);
   }
+}
+
+/** 出力画像のサイズ (px)。90° / 270° 回転なら幅と高さが入れ替わる */
+function currentOuterSize(): { width: number; height: number } {
+  const w = +$input("w").value;
+  const h = +$input("h").value;
+  const rot = (Number($input("rotate").value) || 0) % 360;
+  const swap = rot === 90 || rot === 270;
+  return { width: swap ? h : w, height: swap ? w : h };
 }
 
 function linkSliderNumber(sliderId: string, numberId: string): void {
@@ -863,13 +872,8 @@ document
         if (kind === "svg") {
           await downloadSvg(svgText, baseName);
         } else if (kind === "png") {
-          const w = +$input("w").value;
-          const h = +$input("h").value;
-          const rot = (Number($input("rotate").value) || 0) % 360;
-          const swap = rot === 90 || rot === 270;
-          const ow = swap ? h : w;
-          const oh = swap ? w : h;
-          await downloadPng(svgText, ow, oh, scale, baseName);
+          const { width, height } = currentOuterSize();
+          await downloadPng(svgText, width, height, scale, baseName);
         }
         showToast(`${kindLabel} をダウンロードしました`, "success");
       } catch (e) {
@@ -884,6 +888,62 @@ document
       }
     });
   });
+
+// ---- 𝕏 シェア ----
+// カード用 PNG をブラウザで作って上げ、エディタ URL を付けて投稿画面を開く。
+// 上げ終えたエディタ URL のパスは覚えておき、2 回目は待たずに開く
+const sharedOgPaths = new Set<string>();
+
+function openXIntent(pageUrl: string): boolean {
+  const win = window.open(buildXIntentUrl(pageUrl), "_blank");
+  if (!win) return false;
+  win.opener = null;
+  return true;
+}
+
+async function shareToX(btn: HTMLButtonElement): Promise<void> {
+  const editorPath = new URL(build().replace(/\.svg$/i, ""), location.origin).pathname;
+  const pageUrl = location.origin + editorPath;
+
+  if (!sharedOgPaths.has(editorPath)) {
+    btn.disabled = true;
+    showToast("カード用の画像を作っています...", "progress");
+    try {
+      const svgText = await getCurrentSvgText();
+      const { width, height } = currentOuterSize();
+      const png = await svgToOgPngBlob(svgText, width, height);
+      showToast("カード用の画像をアップロードしています...", "progress");
+      await uploadOgImage(editorPath, png);
+      sharedOgPaths.add(editorPath);
+    } catch (e) {
+      console.error(e);
+      showToast(
+        "画像を用意できませんでした: " + (e instanceof Error ? e.message : String(e)),
+        "error",
+      );
+      return;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // アップロードを待つ間にクリック直後の猶予が切れると、ポップアップとして止められる。
+  // 画像はもう上がっているので、もう一度押してもらえば待ち無しで開ける
+  if (!openXIntent(pageUrl)) {
+    showToast("準備できました。もう一度押すと 𝕏 が開きます", "info", 6000);
+    return;
+  }
+  showToast("𝕏 の投稿画面を開きました", "success");
+}
+
+(function setupXShare() {
+  const btn = document.getElementById("xShareBtn") as HTMLButtonElement | null;
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    if (btn.disabled) return;
+    void shareToX(btn);
+  });
+})();
 
 async function copyToClipboard(text: string): Promise<boolean> {
   try {

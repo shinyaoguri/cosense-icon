@@ -511,7 +511,7 @@ main {
   .resize-handle.dragging, .padding-handle.dragging, .radius-handle.dragging { opacity: 1; }
   /* フォームのフォントを少し大きくしてタップしやすく */
   .field input[type=number] { width: auto; flex: 1; min-width: 4rem; }
-  .copy-primary, .copy-more { min-height: 40px; }
+  .copy-primary, .copy-more, .x-share-btn { min-height: 40px; }
   .preset-btn { min-height: 32px; }
   .size-step-btn, .weight-seg, .align-seg, .fill-mode-seg { padding-top: 0.5rem; padding-bottom: 0.5rem; }
   /* ヘッダー: 説明文は省き、丸アイコン列をヘッダーの右へ横並びで重ねる */
@@ -1163,6 +1163,25 @@ input[type=range]::-moz-range-thumb {
 .copy-primary.needs-register + .share-dropdown .copy-more { background: var(--warn); }
 .copy-primary.needs-register:hover { background: var(--warn-hover); }
 .copy-bar .share-dropdown { position: relative; display: flex; }
+/* 𝕏 シェア: 主ボタン群から少し離した四角いアイコンボタン */
+.x-share-btn {
+  flex: none;
+  width: 2.75rem;
+  margin-left: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background var(--transition);
+}
+.x-share-btn svg { width: 16px; height: 16px; }
+.x-share-btn:hover { background: var(--surface-hover); }
+.x-share-btn:active { transform: translateY(1px); }
+.x-share-btn:disabled { cursor: progress; opacity: 0.6; }
 /* コピー欄はカードの下端にあるので、メニューは上へ開く */
 .copy-bar .share-menu { top: auto; bottom: calc(100% + 4px); right: 0; }
 .url-line {
@@ -2455,6 +2474,9 @@ footer a:hover { color: var(--accent); }
           </button>
         </div>
       </div>
+      <button type="button" id="xShareBtn" class="x-share-btn" aria-label="𝕏 でシェア" title="𝕏 でシェア (画像とエディタ URL を投稿)">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+      </button>
     </div>
     <p class="register-note" id="registerNote" hidden>Google Fonts・数式を使ったアイコンは、初回のコピーでサーバーへ登録します。登録後は同じ URL をどの端末で開いても同じ見た目になります。</p>
     <input id="url" class="url-line" readonly aria-label="画像 URL">
