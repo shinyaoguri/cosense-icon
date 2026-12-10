@@ -1,5 +1,6 @@
 import type { IconOpts } from "../pathrender";
 import { computeDayCount, DEFAULT_TZ, isDynamicKeyword } from "../dynamic";
+import { QR_DEFAULT_ECC } from "../qroptions";
 import { $input, $select, $textarea } from "./dom";
 
 export interface Defaults {
@@ -96,6 +97,11 @@ export function isWrapMode(): boolean {
   return !!inp?.checked;
 }
 
+export function isQrMode(): boolean {
+  const inp = document.getElementById("qr") as HTMLInputElement | null;
+  return !!inp?.checked;
+}
+
 export function isCountMode(): boolean {
   const inp = document.getElementById("count") as HTMLInputElement | null;
   return !!inp?.checked;
@@ -143,7 +149,33 @@ function browserTimezone(): string {
   }
 }
 
+/**
+ * QR モードの URL。QR が使うオプション (色・サイズ・余白・角丸・誤り訂正) だけを載せる。
+ * 中身は `\n` に変換せず、改行も含めてそのまま encodeURIComponent する
+ * (サーバは QR の中身を末尾セグメントのデコード結果そのままで読む)。
+ * w / h は既定値でも必ず載せる: QR モードのサーバ既定は正方形で、エディタの既定 600×400 と違うため。
+ */
+function buildQr(): string {
+  const opts: string[] = ["qr"];
+  const bg = $input("bg").value.toLowerCase();
+  if (bg !== defaults.bg) opts.push("bg-" + bg.replace("#", ""));
+  const fg = $input("fg").value.toLowerCase();
+  if (fg !== defaults.fg) opts.push("fg-" + fg.replace("#", ""));
+  opts.push("w-" + Number($input("w").value));
+  opts.push("h-" + Number($input("h").value));
+  const padding = Number($input("padding").value);
+  if (padding !== defaults.padding) opts.push("padding-" + padding);
+  const radius = Number($input("radius").value);
+  if (radius !== defaults.radius) opts.push("radius-" + radius);
+  const ecc = $select("qrEcc").value;
+  if (ecc !== QR_DEFAULT_ECC) opts.push("ecc-" + ecc);
+  const raw = $textarea("text").value;
+  const segText = encodeURIComponent(raw.length ? raw : "sample") + ".svg";
+  return "/" + [...opts.map(encodeURIComponent), segText].join("/");
+}
+
 export function build(): string {
+  if (isQrMode()) return buildQr();
   const opts: string[] = [];
   const bg = $input("bg").value.toLowerCase();
   if (bg !== defaults.bg) opts.push("bg-" + bg.replace("#", ""));

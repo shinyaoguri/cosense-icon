@@ -16,6 +16,7 @@ import {
   isCountMode,
   isLiveContent,
   isMathMode,
+  isQrMode,
   isVerticalMode,
   isWrapMode,
 } from "./state";
@@ -49,6 +50,8 @@ export function cancelScheduledPreview(): void {
  * 配信物そのものをプレビューに出す。
  */
 export function canRenderPreviewLocally(): boolean {
+  // QR は Worker が描く (フォントも登録も要らない) ので配信物をそのまま出す
+  if (isQrMode()) return false;
   // 数式モード × 内容が毎回変わるパスは配信側でも非対応 (警告チップが出る)
   if (isMathMode()) return !isLiveContent();
   if (!isGoogleFont(currentFontValue())) return false;

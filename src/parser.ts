@@ -1,3 +1,5 @@
+import { parseEcc, QR_DEFAULT_ECC, QR_DEFAULT_SIZE, type QrEcc } from "./qroptions";
+
 export type IconOptions = {
   bg: string;
   fg: string;
@@ -25,6 +27,8 @@ export type IconOptions = {
 
 export type ParsedPath = {
   text: string[];
+  /** 末尾セグメントをデコードし .svg を外しただけの文字列 (`\n` の改行変換もしない)。QR の中身 */
+  rawText: string;
   options: IconOptions;
   random: boolean;
   /** /math/ セグメントがパスに含まれる場合に true。TeX としてレンダリングする */
@@ -37,6 +41,10 @@ export type ParsedPath = {
   countdown: boolean;
   /** /countup/ セグメントがパスに含まれる場合に true。基準日からの経過日数を埋め込む */
   countup: boolean;
+  /** /qr/ セグメントがパスに含まれる場合に true。rawText を QR コードにする */
+  qr: boolean;
+  /** QR の誤り訂正レベル (`ecc-H` 等)。IconOptions に入れないのは R2 キーのハッシュを変えないため */
+  qrEcc: QrEcc;
   explicit: Set<keyof IconOptions>;
   rawFontValue?: string;
 };
@@ -430,6 +438,8 @@ export function parsePath(pathname: string): ParsedPath | null {
   let wrap = false;
   let countdown = false;
   let countup = false;
+  let qr = false;
+  let qrEcc: QrEcc = QR_DEFAULT_ECC;
 
   for (const seg of optionSegments) {
     const segLower = seg.toLowerCase();
@@ -457,17 +467,41 @@ export function parsePath(pathname: string): ParsedPath | null {
       countup = true;
       continue;
     }
+    if (segLower === "qr") {
+      qr = true;
+      continue;
+    }
     for (const token of seg.split(",")) {
       const pair = splitFirst(token, KV_SEPARATORS);
       if (!pair) continue;
       const [k, v] = pair;
       if (!k || v === undefined) continue;
+      if (k.toLowerCase() === "ecc") {
+        qrEcc = parseEcc(v) ?? qrEcc;
+        continue;
+      }
       applyOption(opts, explicit, state, k, v);
+    }
+  }
+
+  // QR は正方形なので、サイズ未指定なら 600×400 ではなく正方形にする。
+  // 片方だけ指定されたらもう片方をそれに揃える。
+  if (qr) {
+    const hasW = explicit.has("width");
+    const hasH = explicit.has("height");
+    if (!hasW && !hasH) {
+      opts.width = QR_DEFAULT_SIZE;
+      opts.height = QR_DEFAULT_SIZE;
+    } else if (hasW && !hasH) {
+      opts.height = opts.width;
+    } else if (!hasW && hasH) {
+      opts.width = opts.height;
     }
   }
 
   return {
     text: parseText(textRaw),
+    rawText: textRaw,
     options: opts,
     random,
     math,
@@ -475,6 +509,8 @@ export function parsePath(pathname: string): ParsedPath | null {
     wrap,
     countdown,
     countup,
+    qr,
+    qrEcc,
     explicit,
     rawFontValue: state.rawFontValue,
   };
