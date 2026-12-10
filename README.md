@@ -195,6 +195,16 @@ SVG は行ごとの連続区間を 1 本の path にまとめて組む ([src/qr.
 
 パックが未登録なら従来どおり `<text>` フォールバック + 「エディタで再生成」チップになる。
 
+### 𝕏 シェアのカード画像
+
+𝕏 はカードに `og:image` の SVG を出さない。PNG を Worker で描くと 1 枚あたり数十 ms の CPU とフォント取得が要るので、**PNG はエディタ (ブラウザ) で作り、Worker は R2 へ置いて返すだけ**にしている。
+
+- 𝕏 ボタンを押すと、エディタが 1200×630 のカード画像 (アイコン全体を余白付きで中央に置き、周りを `#efefef` で埋めたもの) を作り、Turnstile を通して `POST /api/og` で上げる。その後 `x.com/intent/post?url=<エディタ URL>` を開く
+- Worker は「1200×630 の PNG か」と 5MB の上限だけを確かめ、R2 の `og1/<hash>.png` に置く。キーはエディタ URL のパス (`.svg` と末尾の `/` を落とした WHATWG の正規形) のハッシュ ([src/ogimage.ts](src/ogimage.ts))
+- エディタ HTML は R2 を `head` し、カード画像があれば `og:image` / `twitter:image` を `/og/<hash>.png` に、無ければ従来どおりその状態の SVG にする
+- 中身がパスと一致するかはサーバーで検証できない (SVG の登録と同じく Turnstile で機械的な投入を止める)。同じパスへ上げ直すと上書きされる
+- 𝕏 はカードを URL ごとにキャッシュするので、ボタンを使う前にその URL が一度 𝕏 に貼られていると、しばらく画像の無いカードが出ることがある
+
 `src/pathrender.ts` の組版コードは `src/fonttypes.ts` の `OpenTypeFont` インターフェース
 だけに依存しており、ブラウザの opentype.js と [createPackFont](src/glyphpack.ts) を
 区別しない。だから同じ組版がブラウザと Worker の両方で動く。
@@ -214,7 +224,7 @@ SVG は行ごとの連続区間を 1 本の path にまとめて組む ([src/qr.
 - **プレビュー直接操作**: PowerPoint 風の 8 ハンドル + 余白ハンドル + 角丸ハンドルで幅・高さ・余白・角丸をドラッグ。回転状態にも追従
 - **影・縁取り**: SVG `feDropShadow` + `paint-order: stroke fill` でリッチな表現
 - **シェアドロップダウン**: ヘッダーから URL / Cosense 記法 / Markdown のコピー、SVG / PNG / PNG @2x / PNG @3x のダウンロードを 1 つのメニューに統合
-- **𝕏 シェア**: コピーバー右端の 𝕏 ボタンで、ブラウザで作った PNG (2 倍解像度) を添付しエディタ URL を付けて投稿する。𝕏 の Intent は画像を添付できず `og:image` の SVG もカードに出ないため、タッチ端末は Web Share API の共有シートから、それ以外は PNG をクリップボードへ入れて投稿画面を開き、投稿欄で貼り付けてもらう ([src/editor/xshare.ts](src/editor/xshare.ts))
+- **𝕏 シェア**: コピーバー右端の 𝕏 ボタンで、エディタ URL を付けた投稿画面を開く。カードには画像が出る (下の「𝕏 シェアのカード画像」)
 - **お気に入り (右ペイン)**: 現在の状態を `localStorage` に保存して再利用。サムネ + ラベル + 削除ボタン付きで、ペインの開閉状態も保存される
 - **絵文字ピッカー**: ~1000 絵文字をカテゴリタブ + キーワード検索付きでテキスト中に挿入
 - **Undo / Redo**: デバウンス付きスナップショットで `⌘Z` / `⌘⇧Z`
@@ -235,6 +245,7 @@ SVG は行ごとの連続区間を 1 本の path にまとめて組む ([src/qr.
 - R2 未登録時のフォールバック: `public, max-age=15, stale-while-revalidate=45`。Cache API には書き込まない (再登録後すぐ切り替わるように)
 - 動的キーワード: `cache-control: no-store`, `cdn-cache-control: no-store` でブラウザ・CDN・Cache API すべてを回避
 - エディタ HTML: `public, max-age=300`
+- 𝕏 シェアのカード画像 (`/og/<hash>.png`): `public, max-age=86400` + Cache API。上げ直したときは Cache API の同キーを消す
 - マニフェスト: `public, max-age=3600`
 - Service Worker (`/sw.js`): `no-cache, max-age=0, must-revalidate`
 
@@ -254,6 +265,8 @@ SVG は行ごとの連続区間を 1 本の path にまとめて組む ([src/qr.
 ### KEY_VERSION の運用
 
 [src/registry.ts](src/registry.ts) の `KEY_VERSION` は R2 キーと Cache API キーの prefix。SVG レンダリング仕様 ([src/svg.ts](src/svg.ts) / [src/dynamic.ts](src/dynamic.ts)) を変更して「同じオプション集合でも見た目が変わる」非互換変更を入れる場合は必ず bump (`v1` → `v2`)。新オプションを追加するだけならハッシュに含まれるため bump 不要。
+
+カード画像の R2 キー prefix は [src/ogimage.ts](src/ogimage.ts) の `OG_KEY_VERSION`。カード画像の形 (サイズ・余白・背景) を変えたら bump する。
 
 ### PACK_KEY_VERSION の運用
 
@@ -329,6 +342,7 @@ src/
 ├─ qroptions.ts        QR の設定値 (誤り訂正レベル等)。uqr に依存させずエディタと共有
 ├─ seo.ts              robots.txt / エディタ URL の X-Robots-Tag
 ├─ registry.ts         R2 キー / 警告マーカー / sanitize / Turnstile 検証
+├─ ogimage.ts          𝕏 シェアのカード画像 (パスの正規化・キー・PNG の検証・配置)。エディタと共有
 ├─ editor.html         build スクリプトで生成される HTML (Git 管理対象)
 └─ editor/             エディタの TypeScript モジュール群
    ├─ editor.template.html  HTML テンプレート (CSS 含む)
@@ -338,14 +352,14 @@ src/
    ├─ preview.ts       プレビュー画像更新
    ├─ previewResize.ts ハンドル・余白・角丸の操作
    ├─ pathify.ts       Google Fonts → SVG パス
-   ├─ register.ts      R2 登録 (フォント取得 → Path 化 → Turnstile → POST)
+   ├─ register.ts      R2 登録 (フォント取得 → Path 化 → Turnstile → POST)、𝕏 シェアのカード画像のアップロード
    ├─ turnstile.ts     Turnstile widget の管理 (modal 表示)
    ├─ favorites.ts     お気に入り (localStorage)
    ├─ history.ts       Undo / Redo
    ├─ emoji.ts         絵文字ピッカー
    ├─ toast.ts         トースト通知
-   ├─ download.ts      SVG / PNG ダウンロード (Canvas 経由)
-   ├─ xshare.ts        𝕏 シェア (共有シート / クリップボード経由の経路選択・PNG の先回り生成)
+   ├─ download.ts      SVG / PNG ダウンロード、𝕏 シェアのカード画像の合成 (Canvas 経由)
+   ├─ xshare.ts        𝕏 シェアの Intent URL
    ├─ fontPicker.ts    フォントピッカー UI
    ├─ fonts.ts         GOOGLE_FONTS リスト + フォントスタック展開
    ├─ colors.ts        コントラスト比計算 / ランダム配色
@@ -357,7 +371,7 @@ scripts/
                       (buildEditorHtml をエクスポートしテストと共有)
 
 test/
-├─ *.test.ts          parser / svg / dynamic / registry / random / seo / qr / xshare
+├─ *.test.ts          parser / svg / dynamic / registry / random / seo / qr / xshare / ogimage
 └─ editor-build.test.ts  dev/prod 両ビルドの inline 構文 + 埋め込み忠実性を検証
 ```
 

@@ -162,3 +162,20 @@ async function registerCurrentPack(onProgress?: ProgressCb): Promise<void> {
   }
   registeredPacks.add(packKey);
 }
+
+/** カード用 PNG を上げる。pathname はエディタ URL のパス (Worker が正規化する) */
+export async function uploadOgImage(pathname: string, png: Blob): Promise<void> {
+  const token = await getTurnstileToken();
+  if (!token) {
+    throw new Error("Turnstile 認証失敗。ページを再読み込みしてください。");
+  }
+  const form = new FormData();
+  form.set("pathname", pathname);
+  form.set("turnstileToken", token);
+  form.set("image", png, "og.png");
+  const res = await fetch("/api/og", { method: "POST", body: form });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error("アップロード失敗 (" + res.status + "): " + body.slice(0, 120));
+  }
+}

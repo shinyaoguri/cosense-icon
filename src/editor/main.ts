@@ -17,13 +17,7 @@ import {
   setupPreviewResize,
 } from "./previewResize";
 import { applyColors, applyFont } from "./presets";
-import {
-  downloadBlob,
-  downloadPng,
-  downloadSvg,
-  pngFileName,
-  svgToPngBlob,
-} from "./download";
+import { downloadPng, downloadSvg, svgToOgPngBlob } from "./download";
 import { buildSvgFromFont, buildVerticalSvgFromFont, ensureFont } from "./pathify";
 import { initHistory, redo, scheduleSnapshot, snapshotNow, undo } from "./history";
 import { setupEmojiPicker } from "./emoji";
@@ -42,6 +36,7 @@ import {
   needsRegistration,
   registerCurrentPath,
   registrationKind,
+  uploadOgImage,
 } from "./register";
 import {
   build,
@@ -54,21 +49,10 @@ import {
   isWrapMode,
 } from "./state";
 import { setupTurnstileWidget } from "./turnstile";
-import {
-  buildXIntentUrl,
-  chooseShareRoute,
-  pasteShortcut,
-  PngCache,
-} from "./xshare";
+import { buildXIntentUrl } from "./xshare";
 
 const COPY_PRIMARY_LABEL = "Cosense 記法をコピー";
 const COPY_PRIMARY_REGISTER_LABEL = "URL を作ってコピー";
-
-// 𝕏 シェア用。update() は起動処理の途中から呼ばれるので、参照される状態は先頭で宣言しておく
-// PNG はタイムラインで粗く見えないよう 2 倍で作る
-const SHARE_PNG_SCALE = 2;
-const sharePngCache = new PngCache();
-let shareWarmupTimer: number | null = null;
 
 /**
  * 主コピーボタンの文言を変える。アイコンを残すため、ラベルの span だけを書き換える
@@ -154,7 +138,6 @@ function update(): void {
     revokePreviewUrl();
     setPreviewToUrl(path);
   }
-  scheduleSharePngWarmup();
 }
 
 /** 出力画像のサイズ (px)。90° / 270° 回転なら幅と高さが入れ替わる */
@@ -907,51 +890,9 @@ document
   });
 
 // ---- 𝕏 シェア ----
-
-function currentBaseName(): string {
-  return $textarea("text").value.replace(/\r?\n/g, " ") || "icon";
-}
-
-async function makeSharePng(): Promise<Blob> {
-  const svgText = await getCurrentSvgText();
-  const { width, height } = currentOuterSize();
-  return svgToPngBlob(svgText, width, height, SHARE_PNG_SCALE);
-}
-
-function sharePng(): Promise<Blob> {
-  return sharePngCache.get(build(), makeSharePng);
-}
-
-function warmSharePng(): void {
-  sharePng().catch(() => {
-    // 先回りの生成なので失敗は握りつぶす (押されたときに改めて作ってエラーを出す)
-  });
-}
-
-function prefersShareSheet(): boolean {
-  return window.matchMedia("(pointer: coarse)").matches && "share" in navigator;
-}
-
-/**
- * 共有シートはクリック直後でないと開けないので、タッチ端末では編集が落ち着いたら PNG を作っておく。
- * デスクトップはクリップボードに Promise を渡せるので、ボタンに触れたときに作り始めれば足りる
- */
-function scheduleSharePngWarmup(): void {
-  if (!prefersShareSheet()) return;
-  if (shareWarmupTimer !== null) clearTimeout(shareWarmupTimer);
-  shareWarmupTimer = window.setTimeout(() => {
-    shareWarmupTimer = null;
-    warmSharePng();
-  }, 800);
-}
-
-function canShareFile(file: File): boolean {
-  try {
-    return typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
-  } catch {
-    return false;
-  }
-}
+// カード用 PNG をブラウザで作って上げ、エディタ URL を付けて投稿画面を開く。
+// 上げ終えたエディタ URL のパスは覚えておき、2 回目は待たずに開く
+const sharedOgPaths = new Set<string>();
 
 function openXIntent(pageUrl: string): boolean {
   const win = window.open(buildXIntentUrl(pageUrl), "_blank");
@@ -960,112 +901,44 @@ function openXIntent(pageUrl: string): boolean {
   return true;
 }
 
-function errorMessage(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
-}
-
 async function shareToX(btn: HTMLButtonElement): Promise<void> {
-  const key = build();
-  const pageUrl = location.origin + key.replace(/\.svg$/i, "");
-  const fileName = pngFileName(currentBaseName());
-  const ready = sharePngCache.peek(key);
-  const route = chooseShareRoute({
-    coarsePointer: window.matchMedia("(pointer: coarse)").matches,
-    // ファイルを渡せるかは実物で確かめる (中身は判定に関係しないので空でよい)
-    canShareFiles: canShareFile(new File([ready ?? ""], fileName, { type: "image/png" })),
-    canWriteClipboardImage:
-      typeof ClipboardItem !== "undefined" && typeof navigator.clipboard?.write === "function",
-  });
+  const editorPath = new URL(build().replace(/\.svg$/i, ""), location.origin).pathname;
+  const pageUrl = location.origin + editorPath;
 
-  if (route === "share-sheet") {
-    let blob = ready;
-    if (!blob) {
-      showToast("画像を準備しています...", "progress");
-      try {
-        blob = await sharePng();
-      } catch (e) {
-        console.error(e);
-        showToast("画像を作れませんでした: " + errorMessage(e), "error");
-        return;
-      }
-    }
-    try {
-      await navigator.share({
-        files: [new File([blob], fileName, { type: "image/png" })],
-        text: pageUrl,
-      });
-      showToast("共有しました", "success");
-    } catch (e) {
-      if (e instanceof DOMException && e.name === "AbortError") {
-        showToast("共有をやめました", "info", 1200);
-      } else if (e instanceof DOMException && e.name === "NotAllowedError") {
-        // 画像の準備に時間がかかり、クリック直後の猶予を過ぎた。2 回目はキャッシュで即開ける
-        showToast("画像を準備しました。もう一度押すと共有できます", "info", 4000);
-      } else {
-        console.error(e);
-        showToast("共有できませんでした: " + errorMessage(e), "error");
-      }
-    }
-    return;
-  }
-
-  if (route === "clipboard") {
+  if (!sharedOgPaths.has(editorPath)) {
     btn.disabled = true;
-    showToast("画像をコピーしています...", "progress");
-    let copied = true;
+    showToast("カード用の画像を作っています...", "progress");
     try {
-      // Safari はクリック中に ClipboardItem を作る必要があるので、Blob でなく Promise を渡す
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": sharePng() })]);
+      const svgText = await getCurrentSvgText();
+      const { width, height } = currentOuterSize();
+      const png = await svgToOgPngBlob(svgText, width, height);
+      showToast("カード用の画像をアップロードしています...", "progress");
+      await uploadOgImage(editorPath, png);
+      sharedOgPaths.add(editorPath);
     } catch (e) {
-      console.warn("clipboard write failed; falling back to download", e);
-      copied = false;
+      console.error(e);
+      showToast(
+        "画像を用意できませんでした: " + (e instanceof Error ? e.message : String(e)),
+        "error",
+      );
+      return;
     } finally {
       btn.disabled = false;
     }
-    if (!copied) {
-      try {
-        downloadBlob(await sharePng(), fileName);
-      } catch (e) {
-        console.error(e);
-        showToast("画像を作れませんでした: " + errorMessage(e), "error");
-        return;
-      }
-    }
-    if (!openXIntent(pageUrl)) {
-      showToast("𝕏 の投稿画面を開けませんでした。ポップアップを許可して、もう一度押してください", "error");
-      return;
-    }
-    showToast(
-      copied
-        ? `画像をコピーしました。𝕏 の投稿欄で ${pasteShortcut(navigator.userAgent)} で貼り付けてください`
-        : "画像を保存しました。𝕏 の投稿に添付してください",
-      "success",
-      8000,
-    );
-    return;
   }
 
-  try {
-    downloadBlob(await sharePng(), fileName);
-  } catch (e) {
-    console.error(e);
-    showToast("画像を作れませんでした: " + errorMessage(e), "error");
-    return;
-  }
+  // アップロードを待つ間にクリック直後の猶予が切れると、ポップアップとして止められる。
+  // 画像はもう上がっているので、もう一度押してもらえば待ち無しで開ける
   if (!openXIntent(pageUrl)) {
-    showToast("𝕏 の投稿画面を開けませんでした。ポップアップを許可して、もう一度押してください", "error");
+    showToast("準備できました。もう一度押すと 𝕏 が開きます", "info", 6000);
     return;
   }
-  showToast("画像を保存しました。𝕏 の投稿に添付してください", "success", 8000);
+  showToast("𝕏 の投稿画面を開きました", "success");
 }
 
 (function setupXShare() {
   const btn = document.getElementById("xShareBtn") as HTMLButtonElement | null;
   if (!btn) return;
-  // 押す前に作り始めておく (ホバー / フォーカス / 押し込み)
-  btn.addEventListener("pointerenter", warmSharePng);
-  btn.addEventListener("focus", warmSharePng);
-  btn.addEventListener("pointerdown", warmSharePng);
   btn.addEventListener("click", () => {
     if (btn.disabled) return;
     void shareToX(btn);
