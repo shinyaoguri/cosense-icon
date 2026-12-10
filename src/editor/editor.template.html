@@ -60,6 +60,35 @@
   --transition-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', Meiryo, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* 面と装飾 */
+  --bg-glow: #11213f;
+  --glass-bg: rgba(15, 23, 42, 0.55);
+  --floating-bg: rgba(15, 23, 42, 0.85);
+  --footer-bg: rgba(15, 23, 42, 0.4);
+  --section-bg: rgba(15, 23, 42, 0.45);
+  --panel-sheen: rgba(255, 255, 255, 0.012);
+  --backdrop: rgba(6, 10, 20, 0.65);
+  --checker: rgba(39, 49, 73, 0.4);
+  /* プレビュー */
+  --preview-bg: #080c18;
+  --preview-grid: rgba(39, 49, 73, 0.55);
+  --preview-vignette: rgba(8, 12, 24, 0.75);
+  --handle-fill: #fff;
+  --dial-face: rgba(8, 12, 24, 0.55);
+  /* 状態色の上に載る文字・線 */
+  --on-accent: #07101f;
+  --on-success: #07101f;
+  --on-warn: #1a1207;
+  --on-error: #fff;
+  --warn-hover: #fcd34d;
+  --warn-stripe: rgba(251, 191, 36, 0.06);
+  --success-line: rgba(74, 222, 128, 0.35);
+  --warn-line: rgba(251, 191, 36, 0.35);
+  --error-line: rgba(248, 113, 113, 0.35);
+  --info-line-strong: rgba(56, 189, 248, 0.4);
+  --success-line-strong: rgba(74, 222, 128, 0.45);
+  --error-line-strong: rgba(248, 113, 113, 0.45);
+  --spinner-track: rgba(148, 163, 184, 0.3);
 }
 
 * { box-sizing: border-box; }
@@ -81,7 +110,7 @@ button:focus-visible,
 body {
   font-family: var(--font-sans);
   font-feature-settings: "cv11", "ss01", "ss03";
-  background: radial-gradient(ellipse at 20% -10%, #11213f 0%, var(--bg) 55%);
+  background: radial-gradient(ellipse at 20% -10%, var(--bg-glow) 0%, var(--bg) 55%);
   color: var(--text);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
@@ -96,7 +125,7 @@ header {
   flex: none;
   padding: 0.65rem 1.5rem 0.65rem 2rem;
   border-bottom: 1px solid var(--border);
-  background: rgba(15, 23, 42, 0.55);
+  background: var(--glass-bg);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   display: flex;
@@ -339,7 +368,7 @@ header p {
 }
 .header-badge {
   background: var(--warn);
-  color: #1a1207;
+  color: var(--on-warn);
   font-size: 0.66rem;
   font-weight: 700;
   border-radius: 99px;
@@ -477,8 +506,8 @@ header p {
   width: 56px;
   height: 40px;
   background:
-    linear-gradient(45deg, rgba(39, 49, 73, 0.4) 25%, transparent 25%) 0 0/8px 8px,
-    linear-gradient(-45deg, rgba(39, 49, 73, 0.4) 25%, transparent 25%) 0 0/8px 8px,
+    linear-gradient(45deg, var(--checker) 25%, transparent 25%) 0 0/8px 8px,
+    linear-gradient(-45deg, var(--checker) 25%, transparent 25%) 0 0/8px 8px,
     var(--bg);
   border-radius: var(--radius-sm);
   overflow: hidden;
@@ -608,7 +637,7 @@ main.fav-open {
   border-radius: var(--radius-xl);
   padding: 1.15rem 1.3rem;
   box-shadow: var(--shadow-md);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.012) 0%, transparent 60%);
+  background-image: linear-gradient(180deg, var(--panel-sheen) 0%, transparent 60%);
 }
 
 /* 左カラム: form は中でスクロール */
@@ -660,7 +689,7 @@ form.panel::-webkit-scrollbar-thumb {
   flex-direction: column;
   gap: 0.55rem;
   padding: 0.7rem 0.85rem 0.8rem;
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--section-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
@@ -902,6 +931,12 @@ form.panel::-webkit-scrollbar-thumb {
   font-variant-numeric: tabular-nums;
 }
 
+.size-auto-label {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  flex: none;
+}
+
 /* slider */
 input[type=range] {
   flex: 1;
@@ -1008,10 +1043,10 @@ input[type=range]::-moz-range-thumb {
 .preview-box {
   flex: 1 1 auto;
   min-height: 0;
-  background-color: #080c18;
+  background-color: var(--preview-bg);
   background-image:
-    linear-gradient(rgba(39, 49, 73, 0.55) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(39, 49, 73, 0.55) 1px, transparent 1px);
+    linear-gradient(var(--preview-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--preview-grid) 1px, transparent 1px);
   background-size: 32px 32px;
   background-position: center;
   border: 1px solid var(--border);
@@ -1027,7 +1062,7 @@ input[type=range]::-moz-range-thumb {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, transparent 30%, rgba(8, 12, 24, 0.75) 100%);
+  background: radial-gradient(ellipse at center, transparent 30%, var(--preview-vignette) 100%);
   pointer-events: none;
 }
 .preview-frame {
@@ -1063,7 +1098,7 @@ input[type=range]::-moz-range-thumb {
   position: absolute;
   width: 10px;
   height: 10px;
-  background: #fff;
+  background: var(--handle-fill);
   border: 1.5px solid var(--accent);
   border-radius: 50%;
   z-index: 3;
@@ -1094,7 +1129,7 @@ input[type=range]::-moz-range-thumb {
   top: 0.85rem;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(15, 23, 42, 0.85);
+  background: var(--floating-bg);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   color: var(--text);
@@ -1129,7 +1164,7 @@ input[type=range]::-moz-range-thumb {
   width: 9px;
   height: 9px;
   background: var(--accent);
-  border: 1.5px solid #fff;
+  border: 1.5px solid var(--handle-fill);
   border-radius: 50%;
   pointer-events: auto;
   z-index: 4;
@@ -1151,7 +1186,7 @@ input[type=range]::-moz-range-thumb {
   width: 9px;
   height: 9px;
   background: var(--warn);
-  border: 1.5px solid #fff;
+  border: 1.5px solid var(--handle-fill);
   border-radius: 50%;
   pointer-events: auto;
   z-index: 5;
@@ -1204,14 +1239,14 @@ input[type=range]::-moz-range-thumb {
       135deg,
       transparent 0,
       transparent 8px,
-      rgba(251, 191, 36, 0.06) 8px,
-      rgba(251, 191, 36, 0.06) 16px
+      var(--warn-stripe) 8px,
+      var(--warn-stripe) 16px
     ),
     var(--bg-elev);
 }
 .url-row button {
   background: var(--accent);
-  color: #07101f;
+  color: var(--on-accent);
   border: 0;
   border-radius: var(--radius-md);
   padding: 0 1.1rem;
@@ -1339,17 +1374,17 @@ input[type=range]::-moz-range-thumb {
 }
 .contrast-label.ok {
   color: var(--success);
-  border-color: rgba(74, 222, 128, 0.35);
+  border-color: var(--success-line);
   background: var(--success-soft);
 }
 .contrast-label.warn {
   color: var(--warn);
-  border-color: rgba(251, 191, 36, 0.35);
+  border-color: var(--warn-line);
   background: var(--warn-soft);
 }
 .contrast-label.ng {
   color: var(--error);
-  border-color: rgba(248, 113, 113, 0.35);
+  border-color: var(--error-line);
   background: var(--error-soft);
 }
 
@@ -1366,7 +1401,7 @@ input[type=range]::-moz-range-thumb {
 }
 .field-note.warn {
   color: var(--warn);
-  border: 1px solid rgba(251, 191, 36, 0.35);
+  border: 1px solid var(--warn-line);
   background: var(--warn-soft);
 }
 
@@ -1458,7 +1493,7 @@ input[type=range]::-moz-range-thumb {
   height: 1.85rem;
   padding: 0;
   border: 1px solid transparent;
-  background: rgba(15, 23, 42, 0.55);
+  background: var(--glass-bg);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   color: var(--text-muted);
@@ -1890,7 +1925,7 @@ form.qr-mode .grad-only {
 .font-picker-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(6, 10, 20, 0.65);
+  background: var(--backdrop);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   z-index: 99;
@@ -2019,7 +2054,7 @@ footer {
   font-size: 0.7rem;
   letter-spacing: -0.005em;
   border-top: 1px solid var(--border);
-  background: rgba(15, 23, 42, 0.4);
+  background: var(--footer-bg);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
@@ -2079,11 +2114,11 @@ footer a:hover { color: var(--accent); }
   position: relative;
 }
 .toast.toast-info {
-  border-color: rgba(56, 189, 248, 0.4);
+  border-color: var(--info-line-strong);
 }
 .toast.toast-info .toast-icon {
   background: var(--accent);
-  color: #07101f;
+  color: var(--on-accent);
 }
 .toast.toast-info .toast-icon::before {
   content: 'i';
@@ -2092,21 +2127,21 @@ footer a:hover { color: var(--accent); }
   font-size: 0.8rem;
 }
 .toast.toast-success {
-  border-color: rgba(74, 222, 128, 0.45);
+  border-color: var(--success-line-strong);
   background: linear-gradient(0deg, var(--success-soft), var(--success-soft)), var(--surface);
 }
 .toast.toast-success .toast-icon {
   background: var(--success);
-  color: #07101f;
+  color: var(--on-success);
 }
 .toast.toast-success .toast-icon::before { content: '✓'; font-size: 0.85rem; }
 .toast.toast-error {
-  border-color: rgba(248, 113, 113, 0.45);
+  border-color: var(--error-line-strong);
   background: linear-gradient(0deg, var(--error-soft), var(--error-soft)), var(--surface);
 }
 .toast.toast-error .toast-icon {
   background: var(--error);
-  color: #fff;
+  color: var(--on-error);
 }
 .toast.toast-error .toast-icon::before { content: '!'; }
 .toast.toast-progress {
@@ -2114,7 +2149,7 @@ footer a:hover { color: var(--accent); }
 }
 .toast.toast-progress .toast-icon {
   background: transparent;
-  border: 2px solid rgba(148, 163, 184, 0.3);
+  border: 2px solid var(--spinner-track);
   border-top-color: var(--accent);
   animation: toastSpin 700ms linear infinite;
 }
@@ -2130,7 +2165,7 @@ footer a:hover { color: var(--accent); }
 .auth-modal {
   position: fixed;
   inset: 0;
-  background: rgba(6, 10, 20, 0.65);
+  background: var(--backdrop);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   z-index: 1000;
@@ -2177,9 +2212,9 @@ footer a:hover { color: var(--accent); }
 /* 登録が必要な状態のコピーボタン */
 .url-row button.needs-register {
   background: var(--warn);
-  color: #1a1207;
+  color: var(--on-warn);
 }
-.url-row button.needs-register:hover { background: #fcd34d; }
+.url-row button.needs-register:hover { background: var(--warn-hover); }
 
 /* 配色: 1行に bg color/hex - random - fg color/hex を並べる */
 .color-fields {
@@ -2399,7 +2434,7 @@ footer a:hover { color: var(--accent); }
         <div class="grad-angle-wrap grad-only">
           <button type="button" id="gradAngleDial" class="grad-dial" role="slider" tabindex="0" aria-label="グラデーションの角度" aria-valuemin="0" aria-valuemax="360" aria-valuenow="135" title="ドラッグまたは矢印キーで角度を変更">
             <svg viewBox="-50 -50 100 100" aria-hidden="true">
-              <circle cx="0" cy="0" r="38" fill="rgba(8,12,24,0.55)" stroke="var(--border-strong)" stroke-width="1"/>
+              <circle cx="0" cy="0" r="38" fill="var(--dial-face)" stroke="var(--border-strong)" stroke-width="1"/>
               <g stroke="var(--text-faint)" stroke-width="1.4" stroke-linecap="round" opacity="0.75">
                 <line x1="0" y1="-38" x2="0" y2="-32"/>
                 <line x1="38" y1="0" x2="32" y2="0"/>
@@ -2408,7 +2443,7 @@ footer a:hover { color: var(--accent); }
               </g>
               <g id="gradAngleNeedle" transform="rotate(135)">
                 <line x1="0" y1="0" x2="0" y2="-30" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>
-                <circle cx="0" cy="-30" r="4.5" fill="var(--accent)" stroke="#fff" stroke-width="1"/>
+                <circle cx="0" cy="-30" r="4.5" fill="var(--accent)" stroke="var(--handle-fill)" stroke-width="1"/>
               </g>
               <circle cx="0" cy="0" r="2.4" fill="var(--text-muted)"/>
             </svg>
@@ -2442,7 +2477,7 @@ footer a:hover { color: var(--accent); }
     <p class="field-note warn qr-hide" id="fontLiveWarn" hidden>内容がアクセスのたびに変わるアイコン (カウントダウン / カウントアップ / today・week・month・year) では Google Fonts を適用できません。閲覧側のシステムフォントで描画され、右下に警告マークが付きます。</p>
     <div class="field qr-hide"><label>字サイズ</label>
       <input type="checkbox" id="sizeAuto" checked>
-      <span style="color:#94a3b8;font-size:.75rem;flex:none;">自動</span>
+      <span class="size-auto-label">自動</span>
       <div class="size-stepper">
         <button type="button" id="sizeDown" class="size-step-btn" title="小さく" aria-label="文字を小さく">
           <span class="small">A</span><span style="opacity:.6">−</span>
