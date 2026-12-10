@@ -15,80 +15,85 @@
 <meta name="twitter:image" content="__OG_IMAGE__">
 <link rel="icon" type="image/svg+xml" href="/cosense-icon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#060a14">
+<meta name="theme-color" content="#4b4b4b">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Cosense Icon">
 <link rel="apple-touch-icon" href="/cosense-icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/wawoff2@2.0.1/build/decompress_binding.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onloadTurnstileCallback&render=explicit" async defer onerror="console.error('Turnstile script load failed')"></script>
 <style>
 :root {
-  --bg: #060a14;
-  --bg-elev: #0f172a;
-  --surface: #141d33;
-  --surface-hover: #1d2943;
-  --border: #273149;
-  --border-strong: #3b4a6b;
-  --text: #f1f5f9;
-  --text-muted: #94a3b8;
-  --text-faint: #64748b;
-  --accent: #38bdf8;
-  --accent-hover: #7dd3fc;
-  --accent-soft: rgba(56, 189, 248, 0.12);
-  --success: #4ade80;
-  --success-soft: rgba(74, 222, 128, 0.1);
-  --warn: #fbbf24;
-  --warn-soft: rgba(251, 191, 36, 0.1);
-  --error: #f87171;
-  --error-soft: rgba(248, 113, 113, 0.1);
-  --violet: #a78bfa;
-  --violet-soft: rgba(167, 139, 250, 0.12);
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.25);
-  --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.45);
+  /* 面: Cosense のページ画面 (明るいグレーの地に白いカード) に合わせる */
+  --bg: #efefef;
+  --bg-elev: #ffffff;
+  --surface: #ffffff;
+  --surface-hover: #f2f2f2;
+  --section-bg: #f7f7f7;
+  --border: #dddddd;
+  --border-strong: #bbbbbb;
+  /* 文字 */
+  --text: #333333;
+  --text-muted: #555555;
+  --text-faint: #767676;
+  /* 強調は青 1 色。状態色はトースト・警告・登録状態にだけ使う */
+  --accent: #4f6bd6;
+  --accent-hover: #3f59bd;
+  --accent-soft: rgba(79, 107, 214, 0.1);
+  --success: #15803d;
+  --success-soft: rgba(21, 128, 61, 0.08);
+  --warn: #a16207;
+  --warn-soft: rgba(161, 98, 7, 0.08);
+  --error: #c53030;
+  --error-soft: rgba(197, 48, 48, 0.08);
+  --violet: var(--accent);
+  --violet-soft: var(--accent-soft);
+  /* ヘッダー: 濃いグレー */
+  --header-bg: #4b4b4b;
+  --header-fg: #ffffff;
+  --header-fg-muted: rgba(255, 255, 255, 0.78);
+  --header-line: rgba(255, 255, 255, 0.28);
+  --header-hover: rgba(255, 255, 255, 0.14);
+  /* 形 */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.12);
+  --shadow-card: 0 2px 0 #b0b1b3;
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 6px 24px rgba(0, 0, 0, 0.18);
   --shadow-ring: 0 0 0 3px var(--accent-soft);
   --transition: 160ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', Meiryo, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: "Open Sans", Roboto, Helvetica, Arial, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   /* 面と装飾 */
-  --bg-glow: #11213f;
-  --glass-bg: rgba(15, 23, 42, 0.55);
-  --floating-bg: rgba(15, 23, 42, 0.85);
-  --footer-bg: rgba(15, 23, 42, 0.4);
-  --section-bg: rgba(15, 23, 42, 0.45);
-  --panel-sheen: rgba(255, 255, 255, 0.012);
-  --backdrop: rgba(6, 10, 20, 0.65);
-  --checker: rgba(39, 49, 73, 0.4);
-  /* プレビュー */
-  --preview-bg: #080c18;
-  --preview-grid: rgba(39, 49, 73, 0.55);
-  --preview-vignette: rgba(8, 12, 24, 0.75);
-  --handle-fill: #fff;
-  --dial-face: rgba(8, 12, 24, 0.55);
+  --floating-bg: rgba(255, 255, 255, 0.94);
+  --backdrop: rgba(0, 0, 0, 0.35);
+  --checker: #e2e2e2;
+  /* プレビュー (透過を示す市松模様) */
+  --preview-bg: #fafafa;
+  --preview-checker: #f0f0f0;
+  --handle-fill: #ffffff;
+  --dial-face: #f7f7f7;
   /* 状態色の上に載る文字・線 */
-  --on-accent: #07101f;
-  --on-success: #07101f;
-  --on-warn: #1a1207;
-  --on-error: #fff;
-  --warn-hover: #fcd34d;
-  --warn-stripe: rgba(251, 191, 36, 0.06);
-  --success-line: rgba(74, 222, 128, 0.35);
-  --warn-line: rgba(251, 191, 36, 0.35);
-  --error-line: rgba(248, 113, 113, 0.35);
-  --info-line-strong: rgba(56, 189, 248, 0.4);
-  --success-line-strong: rgba(74, 222, 128, 0.45);
-  --error-line-strong: rgba(248, 113, 113, 0.45);
-  --spinner-track: rgba(148, 163, 184, 0.3);
+  --on-accent: #ffffff;
+  --on-success: #ffffff;
+  --on-warn: #ffffff;
+  --on-error: #ffffff;
+  --warn-hover: #854d0e;
+  --warn-stripe: rgba(161, 98, 7, 0.07);
+  --success-line: rgba(21, 128, 61, 0.35);
+  --warn-line: rgba(161, 98, 7, 0.35);
+  --error-line: rgba(197, 48, 48, 0.35);
+  --info-line-strong: rgba(79, 107, 214, 0.4);
+  --success-line-strong: rgba(21, 128, 61, 0.45);
+  --error-line-strong: rgba(197, 48, 48, 0.45);
+  --spinner-track: rgba(0, 0, 0, 0.12);
 }
 
 * { box-sizing: border-box; }
@@ -109,10 +114,9 @@ button:focus-visible,
 }
 body {
   font-family: var(--font-sans);
-  font-feature-settings: "cv11", "ss01", "ss03";
-  background: radial-gradient(ellipse at 20% -10%, var(--bg-glow) 0%, var(--bg) 55%);
+  background: var(--bg);
   color: var(--text);
-  line-height: 1.55;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   display: flex;
@@ -124,10 +128,8 @@ body {
 header {
   flex: none;
   padding: 0.65rem 1.5rem 0.65rem 2rem;
-  border-bottom: 1px solid var(--border);
-  background: var(--glass-bg);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--header-bg);
+  color: var(--header-fg);
   display: flex;
   align-items: center;
   gap: 1.5rem;
@@ -145,25 +147,17 @@ header {
 }
 header h1 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
   flex: none;
 }
-header h1::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 12px var(--accent);
-}
 header p {
   margin: 0;
-  color: var(--text-faint);
+  color: var(--header-fg-muted);
   font-size: 0.76rem;
   font-weight: 400;
   letter-spacing: -0.005em;
@@ -190,9 +184,9 @@ header p {
 }
 .share-btn[aria-expanded="true"] .caret { transform: rotate(180deg); }
 .share-btn[aria-expanded="true"] {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--header-fg-muted);
+  color: var(--header-fg);
+  background: var(--header-hover);
 }
 .share-menu {
   position: absolute;
@@ -273,9 +267,9 @@ header p {
 
 /* お気に入りトグル: パネルアイコンで「右ペイン開閉」を明示 */
 .header-fav-toggle {
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--header-line);
+  color: var(--header-fg-muted);
   border-radius: var(--radius-md);
   padding: 0.4rem 0.75rem;
   font: inherit;
@@ -298,33 +292,20 @@ header p {
   transition: fill-opacity var(--transition);
 }
 .header-fav-toggle:hover {
-  border-color: var(--warn);
-  color: var(--warn);
-  background: var(--warn-soft);
+  border-color: var(--header-fg-muted);
+  color: var(--header-fg);
+  background: var(--header-hover);
 }
 .header-fav-toggle[aria-expanded="true"] {
-  border-color: var(--warn);
-  color: var(--warn);
-  background: var(--warn-soft);
-  box-shadow: inset 0 0 0 1px var(--warn);
+  border-color: var(--header-fg-muted);
+  color: var(--header-fg);
+  background: var(--header-hover);
 }
 .header-fav-toggle[aria-expanded="true"] .pane-fill {
   fill-opacity: 0.35;
 }
-.header-fav-toggle[aria-expanded="true"]::after {
-  content: '';
-  position: absolute;
-  bottom: -7px;
-  right: 14px;
-  width: 8px;
-  height: 8px;
-  background: var(--surface);
-  border-right: 1px solid var(--warn);
-  border-bottom: 1px solid var(--warn);
-  transform: rotate(45deg);
-}
 .header-fav-toggle:focus-visible {
-  outline: 2px solid var(--warn);
+  outline: 2px solid var(--header-fg);
   outline-offset: 2px;
 }
 .header-fav-label {
@@ -332,8 +313,8 @@ header p {
 }
 .header-ghost-btn {
   background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text-muted);
+  border: 1px solid var(--header-line);
+  color: var(--header-fg-muted);
   border-radius: var(--radius-md);
   padding: 0.4rem 0.75rem;
   font: inherit;
@@ -351,24 +332,24 @@ header p {
   flex: none;
 }
 .header-ghost-btn:hover {
-  border-color: var(--error);
-  color: var(--error);
-  background: var(--error-soft);
+  border-color: var(--header-fg-muted);
+  color: var(--header-fg);
+  background: var(--header-hover);
 }
 .header-ghost-btn:active { transform: translateY(1px); }
 .header-ghost-btn.flash {
-  border-color: var(--success);
-  color: var(--success);
-  background: var(--success-soft);
+  border-color: var(--header-fg);
+  color: var(--header-fg);
+  background: var(--header-hover);
 }
 .header-divider {
   width: 1px;
   height: 22px;
-  background: var(--border);
+  background: var(--header-line);
 }
 .header-badge {
-  background: var(--warn);
-  color: var(--on-warn);
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: 0.66rem;
   font-weight: 700;
   border-radius: 99px;
@@ -454,11 +435,11 @@ header p {
   stroke: currentColor;
 }
 .fav-save-btn.saved {
-  border-color: var(--warn);
-  color: var(--warn);
-  background: var(--warn-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
 }
-.fav-save-btn.saved svg { fill: var(--warn); }
+.fav-save-btn.saved svg { fill: var(--accent); }
 .fav-save-btn.saved:hover {
   border-color: var(--error);
   color: var(--error);
@@ -531,8 +512,8 @@ header p {
   font-variant-numeric: tabular-nums;
 }
 .fav-card.current {
-  border-color: var(--warn);
-  background: var(--warn-soft);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 .fav-card .del {
   flex: none;
@@ -633,11 +614,10 @@ main.fav-open {
 /* panel */
 .panel {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--radius-xl);
   padding: 1.15rem 1.3rem;
-  box-shadow: var(--shadow-md);
-  background-image: linear-gradient(180deg, var(--panel-sheen) 0%, transparent 60%);
+  box-shadow: var(--shadow-card);
 }
 
 /* 左カラム: form は中でスクロール */
@@ -1010,10 +990,10 @@ input[type=range]::-moz-range-thumb {
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 1rem 1.15rem;
+  padding: 0.75rem 0.9rem;
   font: inherit;
-  font-size: 1.2rem;
-  font-weight: 600;
+  font-size: 1.05rem;
+  font-weight: 400;
   min-height: 5.5rem;
   resize: vertical;
   line-height: 1.45;
@@ -1043,13 +1023,9 @@ input[type=range]::-moz-range-thumb {
 .preview-box {
   flex: 1 1 auto;
   min-height: 0;
-  background-color: var(--preview-bg);
-  background-image:
-    linear-gradient(var(--preview-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--preview-grid) 1px, transparent 1px);
-  background-size: 32px 32px;
-  background-position: center;
-  border: 1px solid var(--border);
+  background: repeating-conic-gradient(var(--preview-checker) 0 25%, var(--preview-bg) 0 50%) 50% / 16px 16px;
+  border: 0;
+  box-shadow: var(--shadow-card);
   border-radius: var(--radius-xl);
   display: flex;
   align-items: center;
@@ -1057,13 +1033,6 @@ input[type=range]::-moz-range-thumb {
   padding: 1.75rem;
   position: relative;
   overflow: hidden;
-}
-.preview-box::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at center, transparent 30%, var(--preview-vignette) 100%);
-  pointer-events: none;
 }
 .preview-frame {
   position: relative;
@@ -1076,7 +1045,7 @@ input[type=range]::-moz-range-thumb {
   width: 100%;
   height: 100%;
   display: block;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-sm);
   border-radius: 2px;
 }
 /* 選択枠 (PowerPoint 風) */
@@ -1130,8 +1099,6 @@ input[type=range]::-moz-range-thumb {
   left: 50%;
   transform: translateX(-50%);
   background: var(--floating-bg);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -1334,7 +1301,7 @@ input[type=range]::-moz-range-thumb {
 .preset-btn.random-btn:hover {
   background: transparent;
   border: 0;
-  color: var(--violet);
+  color: var(--accent);
 }
 .preset-btn.random-btn .dice-icon {
   width: 22px;
@@ -1364,6 +1331,8 @@ input[type=range]::-moz-range-thumb {
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
+/* display を指定しているので hidden 属性を明示的に効かせる (空のバッジが出ないように) */
+.contrast-label[hidden] { display: none; }
 .contrast-label::before {
   content: '';
   width: 6px;
@@ -1493,9 +1462,7 @@ input[type=range]::-moz-range-thumb {
   height: 1.85rem;
   padding: 0;
   border: 1px solid transparent;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: var(--bg-elev);
   color: var(--text-muted);
   border-radius: var(--radius-md);
   display: inline-flex;
@@ -1514,7 +1481,6 @@ input[type=range]::-moz-range-thumb {
 .text-tool-btn:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
-  transform: translateY(-1px);
 }
 .math-btn .math-btn-icon {
   font-size: 1.1rem;
@@ -1926,8 +1892,6 @@ form.qr-mode .grad-only {
   position: fixed;
   inset: 0;
   background: var(--backdrop);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   z-index: 99;
   animation: fpFadeIn var(--transition-fast) ease-out;
 }
@@ -2053,10 +2017,7 @@ footer {
   color: var(--text-faint);
   font-size: 0.7rem;
   letter-spacing: -0.005em;
-  border-top: 1px solid var(--border);
-  background: var(--footer-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: transparent;
 }
 footer a {
   color: var(--text-muted);
@@ -2166,8 +2127,6 @@ footer a:hover { color: var(--accent); }
   position: fixed;
   inset: 0;
   background: var(--backdrop);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   z-index: 1000;
   display: none;
   align-items: center;
@@ -2192,7 +2151,7 @@ footer a:hover { color: var(--accent); }
   color: var(--text-muted);
   font-weight: 500;
 }
-#turnstileWidget { color-scheme: dark; min-height: 65px; }
+#turnstileWidget { color-scheme: light; min-height: 65px; }
 .auth-modal-cancel {
   background: transparent;
   border: 1px solid var(--border);
