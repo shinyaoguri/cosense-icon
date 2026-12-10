@@ -49,20 +49,29 @@ import {
 } from "./state";
 import { setupTurnstileWidget } from "./turnstile";
 
+const COPY_PRIMARY_LABEL = "Cosense 記法をコピー";
+const COPY_PRIMARY_REGISTER_LABEL = "URL を作ってコピー";
+
+/**
+ * 主コピーボタンの文言を変える。アイコンを残すため、ラベルの span だけを書き換える
+ * (メニュー項目はラベルが固定なので対象外)
+ */
+function setCopyLabel(btn: HTMLButtonElement, text: string): void {
+  const label = btn.querySelector<HTMLElement>(".copy-primary-label");
+  if (label) label.textContent = text;
+}
+
 function updateRegisterUI(): void {
-  const useGF = isGoogleFont(currentFontValue());
   const needsReg = needsRegistration();
   const pending = needsReg && !isCurrentRegistered();
 
-  $("fontInfoTip").classList.toggle("show", useGF);
   // 残る非対応の組み合わせは数式モード × 内容が毎回変わるパスだけ
   const liveWarn = document.getElementById("fontLiveWarn");
   if (liveWarn) liveWarn.hidden = !(isMathMode() && isLiveContent());
 
   // URL 表示はまだ生成されていない状態であることを視覚的に伝える
-  document
-    .querySelectorAll<HTMLInputElement>(".url-row input")
-    .forEach(inp => inp.classList.toggle("pending", pending));
+  $input("url").classList.toggle("pending", pending);
+  $("registerNote").hidden = !pending;
 
   document
     .querySelectorAll<HTMLButtonElement>("button[data-copy]")
@@ -70,18 +79,8 @@ function updateRegisterUI(): void {
       // コピー直後の "コピー済" 表示中は触らない
       if (btn.classList.contains("copied")) return;
       btn.disabled = false;
-      // シェアメニュー項目はラベルが固定なので textContent を書き換えない
-      if (btn.classList.contains("share-item")) {
-        btn.classList.toggle("needs-register", pending);
-        return;
-      }
-      if (pending) {
-        btn.classList.add("needs-register");
-        btn.textContent = "URL生成・コピー";
-      } else {
-        btn.classList.remove("needs-register");
-        btn.textContent = "コピー";
-      }
+      btn.classList.toggle("needs-register", pending);
+      setCopyLabel(btn, pending ? COPY_PRIMARY_REGISTER_LABEL : COPY_PRIMARY_LABEL);
     });
 }
 
@@ -457,9 +456,8 @@ $("resetBtn").addEventListener("click", () => {
   setTimeout(() => btn.classList.remove("flash"), 1500);
 });
 
-// ------- お気に入り (右ペイン) -------
+// ------- お気に入り (右から重なるドロワー) -------
 function setFavPaneOpen(open: boolean): void {
-  document.querySelector("main")?.classList.toggle("fav-open", open);
   const pane = $("favPane");
   pane.hidden = !open;
   const btn = $("favBtn");
@@ -563,29 +561,52 @@ function renderFavList(): void {
 }
 
 $("favBtn").addEventListener("click", () => {
-  const main = document.querySelector("main");
-  setFavPaneOpen(!main?.classList.contains("fav-open"));
+  setFavPaneOpen($("favPane").hidden);
 });
 
-// シェアドロップダウン
+// ポップオーバー (コピーの「その他」メニュー・ショートカット一覧) の開閉
+function setPopOpen(popId: string, btnId: string, open: boolean): void {
+  $(popId).hidden = !open;
+  $(btnId).setAttribute("aria-expanded", String(open));
+}
 function setShareMenuOpen(open: boolean): void {
-  $("shareMenu").hidden = !open;
-  $("shareBtn").setAttribute("aria-expanded", String(open));
+  setPopOpen("shareMenu", "shareBtn", open);
+  if (open) setPopOpen("shortcutPop", "shortcutBtn", false);
+}
+function setShortcutPopOpen(open: boolean): void {
+  setPopOpen("shortcutPop", "shortcutBtn", open);
+  if (open) setPopOpen("shareMenu", "shareBtn", false);
 }
 $("shareBtn").addEventListener("click", e => {
   e.stopPropagation();
   setShareMenuOpen($("shareMenu").hidden);
 });
-document.addEventListener("click", e => {
-  if ($("shareMenu").hidden) return;
-  const t = e.target as Node;
-  if ($("shareDropdown").contains(t)) return;
-  setShareMenuOpen(false);
+$("shortcutBtn").addEventListener("click", e => {
+  e.stopPropagation();
+  setShortcutPopOpen($("shortcutPop").hidden);
 });
+// 外側のクリックで、開いているポップオーバーとお気に入りのドロワーを閉じる
+document.addEventListener("click", e => {
+  const t = e.target as Node;
+  if (!$("shareMenu").hidden && !$("shareDropdown").contains(t)) setShareMenuOpen(false);
+  if (!$("shortcutPop").hidden && !$("shortcutDropdown").contains(t)) setShortcutPopOpen(false);
+  // お気に入りのカードは押すと再描画で DOM から外れるので、isConnected で除く
+  if (!$("favPane").hidden && t.isConnected && !$("favPane").contains(t) && !$("favBtn").contains(t)) {
+    setFavPaneOpen(false);
+  }
+});
+// Esc は内側から順に閉じる (ポップオーバー → ドロワー)
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && !$("shareMenu").hidden) {
+  if (e.key !== "Escape") return;
+  if (!$("shareMenu").hidden) {
     setShareMenuOpen(false);
     $("shareBtn").focus();
+  } else if (!$("shortcutPop").hidden) {
+    setShortcutPopOpen(false);
+    $("shortcutBtn").focus();
+  } else if (!$("favPane").hidden) {
+    setFavPaneOpen(false);
+    $("favBtn").focus();
   }
 });
 // メニュー項目を押したらメニュー閉じる (実処理は data-copy / data-download の既存ハンドラ)
@@ -788,11 +809,7 @@ document.addEventListener("keydown", e => {
 });
 
 function showShortcutHelp(): void {
-  showToast(
-    "R: 配色 / F: フォント / [ ]: 回転 / ⌘± : 字サイズ / ⌘Z ⌘⇧Z: Undo / Redo",
-    "info",
-    5000,
-  );
+  setShortcutPopOpen($("shortcutPop").hidden);
 }
 
 document
@@ -833,15 +850,12 @@ document
     btn.addEventListener("click", async () => {
       const kind = btn.dataset["download"];
       if (!kind) return;
-      const isShareItem = btn.classList.contains("share-item");
-      const original = btn.textContent ?? "";
       const scale = Number(btn.dataset["scale"] ?? "1") || 1;
       const kindLabel =
         kind === "svg"
           ? "SVG"
           : "PNG" + (scale > 1 ? ` @${scale}x` : "");
       btn.disabled = true;
-      if (!isShareItem) btn.textContent = "生成中...";
       showToast(`${kindLabel} を生成中...`, "progress");
       try {
         const svgText = await getCurrentSvgText();
@@ -867,7 +881,6 @@ document
         );
       } finally {
         btn.disabled = false;
-        if (!isShareItem) btn.textContent = original;
       }
     });
   });
@@ -877,7 +890,18 @@ async function copyToClipboard(text: string): Promise<boolean> {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    return false;
+    // Clipboard API が使えない環境: 一時的な textarea を選択してコピーする
+    // (コピー元の入力欄は非表示のものもあり、直接は選択できない)
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
   }
 }
 
@@ -891,7 +915,6 @@ document
       const target = document.getElementById(targetId) as HTMLInputElement;
       const needsRegister = needsRegistration() && !isCurrentRegistered();
 
-      const isShareItem = btn.classList.contains("share-item");
       const itemLabels: Record<string, string> = {
         url: "画像 URL",
         cosense: "Cosense 記法",
@@ -902,7 +925,7 @@ document
       if (needsRegister) {
         btn.classList.remove("needs-register");
         btn.disabled = true;
-        if (!isShareItem) btn.textContent = "登録中...";
+        setCopyLabel(btn, "登録中...");
         const initialMsg = isMathMode()
           ? "数式を SVG として登録しています..."
           : registrationKind() === "pack"
@@ -931,7 +954,6 @@ document
               (e instanceof Error ? e.message : String(e)),
             "error",
           );
-          if (!isShareItem) btn.textContent = "コピー";
           btn.disabled = false;
           updateRegisterUI();
           return;
@@ -940,13 +962,15 @@ document
 
       const ok = await copyToClipboard(target.value);
       if (!ok) {
-        target.select();
-        document.execCommand("copy");
+        btn.disabled = false;
+        showToast("コピーできませんでした。下の URL 欄から手でコピーしてください", "error");
+        updateRegisterUI();
+        return;
       }
       btn.classList.remove("needs-register");
       btn.classList.add("copied");
       btn.disabled = false;
-      if (!isShareItem) btn.textContent = "コピー済";
+      setCopyLabel(btn, "コピーしました");
       // 登録直後は短く間を空けて成功 toast を上書き
       const delay = needsRegister ? 700 : 0;
       setTimeout(() => {

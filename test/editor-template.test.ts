@@ -55,3 +55,59 @@ describe("editor template の配色", () => {
     expect(findColorLiterals("#gradAngleNeedle { }")).toEqual([]);
   });
 });
+
+// ---- スクリプトが参照する要素 ----
+// `$("id")` は要素が無いと例外を投げ、エディタの初期化がそこで止まる。
+// マークアップを組み替えたときに参照だけが残るのを防ぐ (#32 でヘッダーとコピー欄を作り替えた)。
+import colorsSrc from "../src/editor/colors.ts?raw";
+import emojiSrc from "../src/editor/emoji.ts?raw";
+import fontPickerSrc from "../src/editor/fontPicker.ts?raw";
+import mainSrc from "../src/editor/main.ts?raw";
+import pathnameSrc from "../src/editor/pathname.ts?raw";
+import presetsSrc from "../src/editor/presets.ts?raw";
+import previewSrc from "../src/editor/preview.ts?raw";
+import previewResizeSrc from "../src/editor/previewResize.ts?raw";
+import registerSrc from "../src/editor/register.ts?raw";
+import stateSrc from "../src/editor/state.ts?raw";
+
+const SCRIPTS: Record<string, string> = {
+  "colors.ts": colorsSrc,
+  "emoji.ts": emojiSrc,
+  "fontPicker.ts": fontPickerSrc,
+  "main.ts": mainSrc,
+  "pathname.ts": pathnameSrc,
+  "presets.ts": presetsSrc,
+  "preview.ts": previewSrc,
+  "previewResize.ts": previewResizeSrc,
+  "register.ts": registerSrc,
+  "state.ts": stateSrc,
+};
+
+/** `$("x")` / `$input("x")` / `$textarea("x")` / `$select("x")` の ID を拾う */
+const STRICT_REF = /\$(?:input|textarea|select)?\("([\w-]+)"\)/g;
+
+function strictRefs(source: string): string[] {
+  return [...source.matchAll(STRICT_REF)].map(m => m[1]!);
+}
+
+function templateIds(html: string): Set<string> {
+  return new Set([...html.matchAll(/\bid="([\w-]+)"/g)].map(m => m[1]!));
+}
+
+describe("editor template の要素", () => {
+  it("スクリプトが $() で参照する ID はすべてマークアップにある", () => {
+    const ids = templateIds(template);
+    const missing: string[] = [];
+    for (const [file, src] of Object.entries(SCRIPTS)) {
+      for (const id of strictRefs(src)) {
+        if (!ids.has(id)) missing.push(`${file}: #${id}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it("検出器は $ 系の呼び出しだけを拾う", () => {
+    const src = `$("a"); $input("b"); $textarea("c"); $select("d"); document.getElementById("e");`;
+    expect(strictRefs(src)).toEqual(["a", "b", "c", "d"]);
+  });
+});
