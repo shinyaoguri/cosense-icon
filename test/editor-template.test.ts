@@ -111,3 +111,30 @@ describe("editor template の要素", () => {
     expect(strictRefs(src)).toEqual(["a", "b", "c", "d"]);
   });
 });
+
+// ---- フッターの利用規約リンク ----
+// リンク先は GitHub 上の TERMS.md。ファイル名を変えたときにリンクだけ取り残されるのを防ぐ。
+// TERMS.md が無いとこの import 自体が失敗してテストが落ちる。
+import terms from "../TERMS.md?raw";
+
+const TERMS_URL = "https://github.com/shinyaoguri/cosense-icon/blob/main/TERMS.md";
+
+function footerOf(html: string): string {
+  const start = html.indexOf("<footer>");
+  const end = html.indexOf("</footer>");
+  expect(start).toBeGreaterThanOrEqual(0);
+  expect(end).toBeGreaterThan(start);
+  return html.slice(start, end);
+}
+
+describe("editor template のフッター", () => {
+  it("利用規約のリンクが GitHub 上の TERMS.md を指している", () => {
+    const m = /<a href="([^"]+)"[^>]*>利用規約<\/a>/.exec(footerOf(template));
+    expect(m, "フッターに利用規約のリンクが無い").not.toBeNull();
+    expect(m![1]).toBe(TERMS_URL);
+  });
+
+  it("リンク先の TERMS.md がリポジトリにあり、利用規約の本文である", () => {
+    expect(terms.startsWith("# 利用規約")).toBe(true);
+  });
+});

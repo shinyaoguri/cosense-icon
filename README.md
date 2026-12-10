@@ -363,6 +363,8 @@ test/
 
 [MIT License](LICENSE) — Copyright (c) 2026 Shinya Oguri
 
+サービス (https://icon.soui.dev/) の利用条件は [利用規約](TERMS.md) を参照。エディタのフッターからもリンクしている。
+
 このプロジェクトが利用している主な OSS:
 
 - [opentype.js](https://github.com/opentypejs/opentype.js) (MIT)
