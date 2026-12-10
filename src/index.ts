@@ -40,6 +40,7 @@ import {
 import { editorRobotsTag, ROBOTS_TXT } from "./seo";
 import { renderSvg, renderVerticalSvg } from "./svg";
 import { packTextDrawer } from "./textdraw";
+import { renderQrErrorSvg, renderQrSvg } from "./qr";
 
 const NO_STORE_HEADERS = {
   "cache-control": "no-store, no-cache, must-revalidate, max-age=0",
@@ -376,6 +377,42 @@ function markLiveFallback(svg: string, parsed: ParsedPath, url: URL): string {
   return withMarker(svg, width, height, regen);
 }
 
+// QR コードモード。内容は入力だけで決まるので、通常アイコンと同じく immutable で
+// Cache API に載せる。today 等の動的キーワードや countdown より先に見るのは、
+// /qr/today.svg を「today という文字列の QR」として扱うため。
+async function handleQr(
+  url: URL,
+  parsed: ParsedPath,
+  ctx: ExecutionContext,
+): Promise<Response> {
+  const cache = caches.default;
+  const cacheKey = new Request(url.toString(), { method: "GET" });
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+
+  applyRandomPalette(parsed);
+  const { width, height, padding, radius, bg, fg } = parsed.options;
+  const opts = { width, height, padding, radius, bg, fg };
+  const svg = renderQrSvg(parsed.rawText, parsed.qrEcc, opts);
+  if (!svg) {
+    // 容量超過など。Cosense 等の埋め込みで壊れた画像にならないよう画像で理由を返す
+    return new Response(renderQrErrorSvg(opts, "QR: 文字列が長すぎます"), {
+      headers: {
+        "content-type": SVG_CONTENT_TYPE,
+        "cache-control": "public, max-age=300",
+      },
+    });
+  }
+  const response = new Response(withEditorLink(svg, editorUrlFor(url)), {
+    headers: {
+      "content-type": SVG_CONTENT_TYPE,
+      "cache-control": IMMUTABLE_CACHE_CONTROL,
+    },
+  });
+  ctx.waitUntil(cache.put(cacheKey, response.clone()));
+  return response;
+}
+
 async function handleIcon(
   url: URL,
   parsed: ParsedPath,
@@ -383,6 +420,8 @@ async function handleIcon(
   request: Request,
   ctx: ExecutionContext,
 ): Promise<Response> {
+  if (parsed.qr) return handleQr(url, parsed, ctx);
+
   const dynamic = isDynamicKeyword(parsed.text);
   if (dynamic) {
     const cfTz = (request as unknown as { cf?: { timezone?: string } }).cf

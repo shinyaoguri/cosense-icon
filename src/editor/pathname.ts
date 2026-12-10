@@ -1,4 +1,5 @@
 import { $, $input, $select, $textarea } from "./dom";
+import { parseEcc, QR_DEFAULT_ECC, QR_DEFAULT_SIZE, type QrEcc } from "../qroptions";
 import { BUILTIN_FONTS, isGoogleFont } from "./fonts";
 
 const KEY_ALIASES: Record<string, string> = {
@@ -200,7 +201,11 @@ export function applyPathname(pathname: string): void {
 
   const last = segs[segs.length - 1]!;
   const textRaw = last.replace(/\.svg$/i, "");
-  if (textRaw) $textarea("text").value = textRaw.replace(/\\n/g, "\n");
+  // QR モードの中身は `\n` を改行に読み替えない (サーバも末尾セグメントをそのまま QR にする)
+  const qr = segs.slice(0, -1).some(seg => seg.toLowerCase() === "qr");
+  if (textRaw) {
+    $textarea("text").value = qr ? textRaw : textRaw.replace(/\\n/g, "\n");
+  }
 
   // /math/ または /tex/ セグメントの有無で数式モードを切替
   // /vertical/ /tate/ /v/ セグメントの有無で縦書きモードを切替
@@ -209,6 +214,9 @@ export function applyPathname(pathname: string): void {
   let vertical = false;
   let wrap = false;
   let countMode: "countdown" | "countup" | null = null;
+  let ecc: QrEcc = QR_DEFAULT_ECC;
+  let sawW = false;
+  let sawH = false;
   segs.slice(0, -1).forEach(seg => {
     const segLower = seg.toLowerCase();
     if (segLower === "math" || segLower === "tex") {
@@ -228,13 +236,20 @@ export function applyPathname(pathname: string): void {
       return;
     }
     if (segLower === "random") return; // 既存処理は別 (random はサーバ判定だけで OK)
+    if (segLower === "qr") return; // 上で判定済み
     seg.split(",").forEach(tok => {
       const m = tok.match(/^([^-=:]+)[-=:](.*)$/);
       if (!m) return;
       const k = m[1]!.toLowerCase();
       const val = m[2]!;
+      if (k === "ecc") {
+        ecc = parseEcc(val) ?? ecc;
+        return;
+      }
       const key = KEY_ALIASES[k];
       if (!key) return;
+      if (key === "w") sawW = true;
+      if (key === "h") sawH = true;
       applySingleOpt(key, val);
     });
   });
@@ -250,6 +265,18 @@ export function applyPathname(pathname: string): void {
   if (wrapInp) wrapInp.checked = wrap;
   const wrapBtn = document.getElementById("wrapBtn");
   if (wrapBtn) wrapBtn.setAttribute("aria-pressed", String(wrap));
+  setQrMode(qr);
+  $select("qrEcc").value = ecc;
+  // サーバと同じく、QR でサイズ未指定なら正方形 (片方だけなら揃える)
+  if (qr && !(sawW && sawH)) {
+    const side = sawW
+      ? $input("w").value
+      : sawH
+        ? $input("h").value
+        : String(QR_DEFAULT_SIZE);
+    applySingleOpt("w", side);
+    applySingleOpt("h", side);
+  }
   const countInp = document.getElementById("count") as HTMLInputElement | null;
   if (countInp) countInp.checked = countMode !== null;
   const countBtn = document.getElementById("countBtn");
@@ -260,4 +287,12 @@ export function applyPathname(pathname: string): void {
     const modeSel = document.getElementById("countMode") as HTMLSelectElement | null;
     if (modeSel) modeSel.value = countMode;
   }
+}
+
+/** QR モードの ON / OFF を、隠し checkbox・トグルボタン・設定欄・フォームの表示切替へまとめて反映する */
+export function setQrMode(on: boolean): void {
+  $input("qr").checked = on;
+  $("qrBtn").setAttribute("aria-pressed", String(on));
+  $("qrField").hidden = !on;
+  $("form").classList.toggle("qr-mode", on);
 }

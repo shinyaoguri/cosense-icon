@@ -1530,6 +1530,22 @@ input[type=range]::-moz-range-thumb {
   border-color: var(--accent);
   color: var(--accent);
 }
+.qr-btn .qr-btn-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  display: block;
+}
+.qr-btn[aria-pressed="true"] {
+  opacity: 1;
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+/* QR モードでは QR に効かない設定 (書体・回転・効果・グラデ・他のテキストモード) を隠す */
+form.qr-mode .qr-hide,
+form.qr-mode .grad-only {
+  display: none !important;
+}
 .count-field {
   display: flex;
   flex-wrap: wrap;
@@ -2284,7 +2300,7 @@ footer a:hover { color: var(--accent); }
       <div class="text-input-wrap">
         <textarea id="text" placeholder="Type... / 入力..."></textarea>
         <div class="text-tools">
-          <button type="button" id="wrapBtn" class="text-tool-btn wrap-btn" title="幅に応じて自動改行" aria-label="自動改行モード切替" aria-pressed="false">
+          <button type="button" id="wrapBtn" class="text-tool-btn wrap-btn qr-hide" title="幅に応じて自動改行" aria-label="自動改行モード切替" aria-pressed="false">
             <svg class="wrap-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="3" y1="6" x2="21" y2="6"/>
               <path d="M3 12h15a3 3 0 0 1 0 6h-4"/>
@@ -2292,14 +2308,19 @@ footer a:hover { color: var(--accent); }
               <line x1="3" y1="18" x2="10" y2="18"/>
             </svg>
           </button>
-          <button type="button" id="verticalBtn" class="text-tool-btn vertical-btn" title="縦書きモード" aria-label="縦書きモード切替" aria-pressed="false">
+          <button type="button" id="verticalBtn" class="text-tool-btn vertical-btn qr-hide" title="縦書きモード" aria-label="縦書きモード切替" aria-pressed="false">
             <span class="vertical-btn-icon" aria-hidden="true">縦</span>
           </button>
-          <button type="button" id="mathBtn" class="text-tool-btn math-btn" title="数式モード (TeX / LaTeX)" aria-label="数式モード切替" aria-pressed="false">
+          <button type="button" id="mathBtn" class="text-tool-btn math-btn qr-hide" title="数式モード (TeX / LaTeX)" aria-label="数式モード切替" aria-pressed="false">
             <span class="math-btn-icon" aria-hidden="true">∑</span>
           </button>
-          <button type="button" id="countBtn" class="text-tool-btn count-btn" title="カウントダウン / カウントアップ (基準日までの残り・経過日数を {d} に埋め込む)" aria-label="カウントダウン/アップ切替" aria-pressed="false">
+          <button type="button" id="countBtn" class="text-tool-btn count-btn qr-hide" title="カウントダウン / カウントアップ (基準日までの残り・経過日数を {d} に埋め込む)" aria-label="カウントダウン/アップ切替" aria-pressed="false">
             <span class="count-btn-icon" aria-hidden="true">📅</span>
+          </button>
+          <button type="button" id="qrBtn" class="text-tool-btn qr-btn" title="QR コードモード (テキストや URL を QR コードにする)" aria-label="QR コードモード切替" aria-pressed="false">
+            <svg class="qr-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm1-9h2v2H6zm11 0h2v2h-2zM6 16h2v2H6zm7-3h2v2h-2zm2 2h2v2h-2zm2-2h4v2h-4zm-4 4h2v4h-2zm4 2h4v2h-4zm2-2h2v2h-2z"/>
+            </svg>
           </button>
           <button type="button" id="emojiBtn" class="text-tool-btn emoji-trigger" title="絵文字を挿入" aria-label="絵文字を挿入" aria-expanded="false">
             <span class="emoji-trigger-icon" aria-hidden="true">😀</span>
@@ -2309,6 +2330,16 @@ footer a:hover { color: var(--accent); }
         <input type="checkbox" id="vertical" hidden>
         <input type="checkbox" id="wrap" hidden>
         <input type="checkbox" id="count" hidden>
+        <input type="checkbox" id="qr" hidden>
+      </div>
+      <div id="qrField" class="count-field" hidden>
+        <select id="qrEcc" aria-label="誤り訂正レベル">
+          <option value="L">誤り訂正 L (7%)</option>
+          <option value="M" selected>誤り訂正 M (15%)</option>
+          <option value="Q">誤り訂正 Q (25%)</option>
+          <option value="H">誤り訂正 H (30%)</option>
+        </select>
+        <span class="count-hint">テキストや URL をそのまま QR コードにします。暗い文字色 × 明るい背景が確実です</span>
       </div>
       <div id="countField" class="count-field" hidden>
         <select id="countMode" aria-label="カウント種別">
@@ -2339,7 +2370,7 @@ footer a:hover { color: var(--accent); }
       </div>
     </div>
     <div class="fill-section" id="fillSection" data-fill="solid">
-      <div class="field">
+      <div class="field qr-hide">
         <label>種類</label>
         <div class="fill-mode-segmented" id="fillModeSeg" role="radiogroup" aria-label="塗りの種類">
           <button type="button" class="fill-mode-seg" data-value="solid" role="radio" aria-checked="true">
@@ -2396,20 +2427,20 @@ footer a:hover { color: var(--accent); }
       <input type="checkbox" id="grad" hidden>
     </div>
 
-    <h2>文字</h2>
-    <div class="field"><label>フォント</label>
+    <h2 class="qr-hide">文字</h2>
+    <div class="field qr-hide"><label>フォント</label>
       <span class="info-tip" id="fontInfoTip" tabindex="0" aria-label="Google Fonts について" data-tip="Google Fonts は初回コピー時に SVG パスへ変換されます。これで同じ URL を別のデバイスから開いても同じ見た目で表示できます。"></span>
       <select id="font"></select>
       <button type="button" id="randomFont" class="preset-btn random-btn" title="フォントをランダム選択" aria-label="フォントをランダム選択">
         <svg class="dice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.3" fill="currentColor" stroke="none"/></svg>
       </button>
     </div>
-    <div class="field custom-font" id="customFontWrap">
+    <div class="field custom-font qr-hide" id="customFontWrap">
       <label></label>
       <input type="text" id="fontCustom" placeholder="例: Impact / 'Comic Sans MS' / Futura">
     </div>
-    <p class="field-note warn" id="fontLiveWarn" hidden>内容がアクセスのたびに変わるアイコン (カウントダウン / カウントアップ / today・week・month・year) では Google Fonts を適用できません。閲覧側のシステムフォントで描画され、右下に警告マークが付きます。</p>
-    <div class="field"><label>字サイズ</label>
+    <p class="field-note warn qr-hide" id="fontLiveWarn" hidden>内容がアクセスのたびに変わるアイコン (カウントダウン / カウントアップ / today・week・month・year) では Google Fonts を適用できません。閲覧側のシステムフォントで描画され、右下に警告マークが付きます。</p>
+    <div class="field qr-hide"><label>字サイズ</label>
       <input type="checkbox" id="sizeAuto" checked>
       <span style="color:#94a3b8;font-size:.75rem;flex:none;">自動</span>
       <div class="size-stepper">
@@ -2424,7 +2455,7 @@ footer a:hover { color: var(--accent); }
       <span class="unit">px</span>
     </div>
     <input type="range" id="sizeRange" min="10" max="400" step="1" value="160" hidden>
-    <div class="field"><label>太さ</label>
+    <div class="field qr-hide"><label>太さ</label>
       <div class="weight-segmented" id="weightSeg" role="radiogroup" aria-label="文字の太さ">
         <button type="button" class="weight-seg" data-value="300" title="300 (Light)" role="radio" aria-checked="false">
           <span class="sample" style="font-weight:300">Aa</span>
@@ -2452,7 +2483,7 @@ footer a:hover { color: var(--accent); }
         <option selected>700</option><option>900</option>
       </select>
     </div>
-    <div class="field">
+    <div class="field qr-hide">
       <label>揃え</label>
         <div class="align-segmented" id="alignSeg" role="radiogroup" aria-label="文字揃え">
           <button type="button" class="align-seg" data-value="left" title="左揃え" aria-label="左揃え" role="radio" aria-checked="false">
@@ -2475,7 +2506,7 @@ footer a:hover { color: var(--accent); }
           <option value="justify">両端</option>
         </select>
       </div>
-    <div class="row">
+    <div class="row qr-hide">
       <div class="field"><label>行高</label>
         <input type="number" id="lh" value="1.2" step="0.1" min="0.5" max="3">
       </div>
@@ -2495,7 +2526,7 @@ footer a:hover { color: var(--accent); }
       <div class="field"><label>角丸</label>
         <input type="number" id="radius" value="0" min="0" max="500"></div>
     </div>
-    <div class="field">
+    <div class="field qr-hide">
       <label>回転</label>
       <button type="button" id="rotateBtn" class="rotate-btn" title="90° ずつ回転" aria-label="90° ずつ回転">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 4 21 10 15 10"/></svg>
@@ -2504,8 +2535,8 @@ footer a:hover { color: var(--accent); }
       <input type="hidden" id="rotate" value="0">
     </div>
 
-    <h2>効果</h2>
-    <div class="effect-section">
+    <h2 class="qr-hide">効果</h2>
+    <div class="effect-section qr-hide">
       <div class="field decor-field">
         <label>影</label>
         <input type="checkbox" id="shadow">

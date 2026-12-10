@@ -12,6 +12,7 @@ import {
   effectiveTextLines,
   isLiveContent,
   isMathMode,
+  isQrMode,
   isVerticalMode,
   isWrapMode,
 } from "./state";
@@ -30,6 +31,8 @@ export type ProgressCb = (msg: string) => void;
  *   - null:   登録不要、または登録しても引かれない組み合わせ
  */
 export function registrationKind(): "svg" | "pack" | null {
+  // QR は Worker がその場で描くので登録するものが無い
+  if (isQrMode()) return null;
   const live = isLiveContent();
   // 数式モードは MathJax の出力を丸ごと保存する仕組みなので、内容が毎回変わる
   // パスには載せられない (登録しても引かれない)。

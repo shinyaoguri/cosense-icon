@@ -2,7 +2,7 @@ import { $, $input, $select, $textarea } from "./dom";
 import { updateContrast, randomPalette } from "./colors";
 import { isGoogleFont, randomFont } from "./fonts";
 import { buildFontPicker, populateHiddenFontSelect } from "./fontPicker";
-import { applyPathname } from "./pathname";
+import { applyPathname, setQrMode } from "./pathname";
 import {
   cancelScheduledPreview,
   canRenderPreviewLocally,
@@ -43,6 +43,7 @@ import {
   currentFontValue,
   isLiveContent,
   isMathMode,
+  isQrMode,
   isVerticalMode,
   isWrapMode,
 } from "./state";
@@ -441,6 +442,8 @@ function resetForm(): void {
   $input("stroke").checked = false;
   $input("strokeColor").value = "#000000";
   $input("strokeWidth").value = "2";
+  setQrMode(false);
+  $select("qrEcc").value = "M";
   if (window._updateFontPickerBtn) window._updateFontPickerBtn();
   update();
   snapshotNow();
@@ -689,6 +692,27 @@ $("countBtn").addEventListener("click", () => {
 });
 // 種別・基準日の変更でプレビュー更新
 $select("countMode").addEventListener("change", () => update());
+
+// QR コードモードトグル
+$("qrBtn").addEventListener("click", () => {
+  const on = !isQrMode();
+  setQrMode(on);
+  if (on) {
+    // QR は正方形。縦横が違えば短辺に揃えて、余白の無い正方形キャンバスにする
+    const w = +$input("w").value;
+    const h = +$input("h").value;
+    if (w !== h) {
+      const side = String(Math.min(w, h));
+      $input("w").value = side;
+      $input("h").value = side;
+    }
+    showToast("QR コードモード ON: テキストや URL を QR コードにします", "success", 2200);
+  } else {
+    showToast("QR コードモード OFF", "info", 1200);
+  }
+  update();
+});
+$select("qrEcc").addEventListener("change", () => update());
 $input("countDate").addEventListener("change", () => update());
 
 // キーボードショートカット
@@ -779,6 +803,12 @@ document
 async function getCurrentSvgText(): Promise<string> {
   const family = currentFontValue();
   const text = $textarea("text").value || "sample";
+  // QR は Worker が描くので配信物をそのまま使う (下の数式・Google Fonts より優先)
+  if (isQrMode()) {
+    const res = await fetch(build());
+    if (!res.ok) throw new Error("SVG 取得失敗: " + res.status);
+    return res.text();
+  }
   if (isMathMode()) {
     const { buildSvgFromTex } = await import("./mathify");
     return buildSvgFromTex(text, collectIconOpts());

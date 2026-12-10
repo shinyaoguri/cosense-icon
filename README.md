@@ -48,6 +48,7 @@ https://icon.soui.dev/bg-111/fg-fae/radius-24/B4\nゼミ.svg
 | `angle` | `grad-angle` | `135` | グラデーションの角度 (deg) |
 | `tz` | `timezone`, `タイムゾーン` | 自動判定 | 動的キーワードの基準TZ |
 | `date` | `target`, `基準日` | (なし) | `countdown` / `countup` の基準日 (`YYYY-MM-DD`) |
+| `ecc` | | `M` | QR コードの誤り訂正レベル (`L` / `M` / `Q` / `H`)。`/qr/` のときだけ効く |
 
 色は `#` 付き/なしの 3/4/6/8 桁 hex、CSS 色名、`rgb()` / `hsl()` に対応。
 
@@ -135,6 +136,37 @@ Google Fonts を選んだ場合、**プレビューはその場でブラウザ�
 ショートカット: `jst` / `utc` / `et`(`est`/`edt`) / `pt`(`pst`/`pdt`) / `ct` / `mt` / `cet` / `gmt` / `bst` / `ist` / `kst`
 
 例: `/tz-et/today.svg`, `/tz-utc/month.svg`
+
+## QR コード
+
+パスに `/qr/` を含めると、末尾セグメントの文字列や URL を **QR コード**にして返す。
+
+```
+/qr/hello.svg
+/qr/https%3A%2F%2Fscrapbox.io%2Fmyproject.svg
+/qr/fg-1e293b/bg-fef3c7/radius-24/ecc-H/https%3A%2F%2Fexample.com%2F%3Fq%3D1.svg
+```
+
+- **中身はエンコードして書く**: 末尾セグメントがそのまま QR の中身になるので、`/` `?` `#` `%` は
+  `encodeURIComponent` でエンコードする (`%2F` 等)。エディタで組めば自動でエンコードされる。
+  ほかのモードと違い、`\n` は改行に読み替えない (URL を壊さないため)
+- **効くオプション**: `bg` (背景) / `fg` (モジュールの色) / `w` / `h` / `padding` / `radius` / `random`。
+  書体・回転・影・縁取り・グラデーションなどは無視する
+- **誤り訂正 `ecc`**: `L` (7%) / `M` (15%、既定) / `Q` (25%) / `H` (30%)。上げるほど汚れや欠けに強くなり、
+  模様は細かくなる
+- **サイズ**: 未指定なら 400×400 の正方形。片方だけ指定したらもう片方も揃える。`w` と `h` が違うときは
+  短辺に収めて中央に置く
+- **余白**: 規格が求める 4 モジュール分の余白 (クワイエットゾーン) を `padding` とは別に常に確保する
+- **容量**: 中身は UTF-8 で最大 2953 バイト (`ecc-L` のとき。上げるほど減る)。超えると
+  「文字列が長すぎます」の画像を返す
+- 読み取りやすさは **暗い `fg` × 明るい `bg`** が最も確実 (白黒反転の QR を読めないリーダーもある)
+- `/qr/` は動的キーワードや countdown より優先される (`/qr/today.svg` は「today」という文字列の QR)
+
+入力だけで見た目が決まるので、Worker がその場で SVG を組み、通常の SVG と同じく immutable で
+キャッシュする (R2 への登録は要らない)。QR の行列は [uqr](https://github.com/unjs/uqr) で作り、
+SVG は行ごとの連続区間を 1 本の path にまとめて組む ([src/qr.ts](src/qr.ts))。
+
+エディタ (`/`) ではテキスト欄の QR ボタンで切り替え、誤り訂正レベルを選べる。QR に効かない設定欄は隠れる。
 
 ## Google Fonts 対応
 
@@ -292,6 +324,8 @@ src/
 ├─ svg.ts              IconOptions から SVG 文字列を生成 (回転 / 影 / 縁取り / グラデ)
 ├─ dynamic.ts          today / week / month / year のレンダラ
 ├─ random.ts           テキスト → ハッシュ → WCAG AA 配色
+├─ qr.ts               QR コードモードの SVG 生成 (uqr で行列 → path)
+├─ qroptions.ts        QR の設定値 (誤り訂正レベル等)。uqr に依存させずエディタと共有
 ├─ seo.ts              robots.txt / エディタ URL の X-Robots-Tag
 ├─ registry.ts         R2 キー / 警告マーカー / sanitize / Turnstile 検証
 ├─ editor.html         build スクリプトで生成される HTML (Git 管理対象)
@@ -321,7 +355,7 @@ scripts/
                       (buildEditorHtml をエクスポートしテストと共有)
 
 test/
-├─ *.test.ts          parser / svg / dynamic / registry / random / seo
+├─ *.test.ts          parser / svg / dynamic / registry / random / seo / qr
 └─ editor-build.test.ts  dev/prod 両ビルドの inline 構文 + 埋め込み忠実性を検証
 ```
 
