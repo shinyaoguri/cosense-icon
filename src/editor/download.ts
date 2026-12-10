@@ -26,13 +26,16 @@ export async function downloadSvg(svgText: string, baseName: string): Promise<vo
   triggerDownload(blob, `${safeBaseName(baseName)}.svg`);
 }
 
-export async function downloadPng(
+/**
+ * SVG テキストを Canvas に描いて PNG の Blob にする。
+ * outerW / outerH は回転を反映した出力サイズ (px)。scale 倍で描く
+ */
+export async function svgToPngBlob(
   svgText: string,
   outerW: number,
   outerH: number,
-  scale: number,
-  baseName: string,
-): Promise<void> {
+  scale = 1,
+): Promise<Blob> {
   const svgBlob = new Blob([svgText], { type: "image/svg+xml" });
   const svgUrl = URL.createObjectURL(svgBlob);
   try {
@@ -55,9 +58,29 @@ export async function downloadPng(
       canvas.toBlob(b => res(b), "image/png"),
     );
     if (!blob) throw new Error("PNG 生成失敗");
-    const suffix = scale === 1 ? "" : `@${scale}x`;
-    triggerDownload(blob, `${safeBaseName(baseName)}${suffix}.png`);
+    return blob;
   } finally {
     URL.revokeObjectURL(svgUrl);
   }
+}
+
+/** PNG のファイル名。テキストをファイル名に使える形にし、倍率を接尾辞に付ける */
+export function pngFileName(baseName: string, scale = 1): string {
+  const suffix = scale === 1 ? "" : `@${scale}x`;
+  return `${safeBaseName(baseName)}${suffix}.png`;
+}
+
+export function downloadBlob(blob: Blob, filename: string): void {
+  triggerDownload(blob, filename);
+}
+
+export async function downloadPng(
+  svgText: string,
+  outerW: number,
+  outerH: number,
+  scale: number,
+  baseName: string,
+): Promise<void> {
+  const blob = await svgToPngBlob(svgText, outerW, outerH, scale);
+  triggerDownload(blob, pngFileName(baseName, scale));
 }

@@ -214,6 +214,7 @@ SVG は行ごとの連続区間を 1 本の path にまとめて組む ([src/qr.
 - **プレビュー直接操作**: PowerPoint 風の 8 ハンドル + 余白ハンドル + 角丸ハンドルで幅・高さ・余白・角丸をドラッグ。回転状態にも追従
 - **影・縁取り**: SVG `feDropShadow` + `paint-order: stroke fill` でリッチな表現
 - **シェアドロップダウン**: ヘッダーから URL / Cosense 記法 / Markdown のコピー、SVG / PNG / PNG @2x / PNG @3x のダウンロードを 1 つのメニューに統合
+- **𝕏 シェア**: コピーバー右端の 𝕏 ボタンで、ブラウザで作った PNG (2 倍解像度) を添付しエディタ URL を付けて投稿する。𝕏 の Intent は画像を添付できず `og:image` の SVG もカードに出ないため、タッチ端末は Web Share API の共有シートから、それ以外は PNG をクリップボードへ入れて投稿画面を開き、投稿欄で貼り付けてもらう ([src/editor/xshare.ts](src/editor/xshare.ts))
 - **お気に入り (右ペイン)**: 現在の状態を `localStorage` に保存して再利用。サムネ + ラベル + 削除ボタン付きで、ペインの開閉状態も保存される
 - **絵文字ピッカー**: ~1000 絵文字をカテゴリタブ + キーワード検索付きでテキスト中に挿入
 - **Undo / Redo**: デバウンス付きスナップショットで `⌘Z` / `⌘⇧Z`
@@ -344,6 +345,7 @@ src/
    ├─ emoji.ts         絵文字ピッカー
    ├─ toast.ts         トースト通知
    ├─ download.ts      SVG / PNG ダウンロード (Canvas 経由)
+   ├─ xshare.ts        𝕏 シェア (共有シート / クリップボード経由の経路選択・PNG の先回り生成)
    ├─ fontPicker.ts    フォントピッカー UI
    ├─ fonts.ts         GOOGLE_FONTS リスト + フォントスタック展開
    ├─ colors.ts        コントラスト比計算 / ランダム配色
@@ -355,7 +357,7 @@ scripts/
                       (buildEditorHtml をエクスポートしテストと共有)
 
 test/
-├─ *.test.ts          parser / svg / dynamic / registry / random / seo / qr
+├─ *.test.ts          parser / svg / dynamic / registry / random / seo / qr / xshare
 └─ editor-build.test.ts  dev/prod 両ビルドの inline 構文 + 埋め込み忠実性を検証
 ```
 
