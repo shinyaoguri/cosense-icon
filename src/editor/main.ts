@@ -1004,6 +1004,33 @@ const STORAGE_KEY = "cosense-icon:lastPath";
   }
 })();
 
+// 「詳細」(行高・字間・回転・影・縁取り) の折りたたみ。開閉は保存し、
+// 復元した状態がそこを使っているときは、効いている設定が見えるよう開いておく
+const MORE_OPEN_KEY = "cosense-icon:moreOpen";
+(function setupMoreSettings() {
+  const more = $("moreSettings") as HTMLDetailsElement;
+  let open = false;
+  try {
+    open = localStorage.getItem(MORE_OPEN_KEY) === "1";
+  } catch {
+    // localStorage アクセス不可 (private mode 等) は無視
+  }
+  const customized =
+    $input("lh").value !== "1.2" ||
+    $input("ls").value !== "0" ||
+    ($input("rotate").value || "0") !== "0" ||
+    $input("shadow").checked ||
+    $input("stroke").checked;
+  more.open = open || customized;
+  more.addEventListener("toggle", () => {
+    try {
+      localStorage.setItem(MORE_OPEN_KEY, more.open ? "1" : "0");
+    } catch {
+      // 保存できなくても開閉はできる
+    }
+  });
+})();
+
 (function handleRegen() {
   const params = new URLSearchParams(location.search);
   const regen = params.get("regen");

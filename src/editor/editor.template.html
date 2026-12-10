@@ -479,7 +479,20 @@ main {
   body { display: block; }
   main { grid-template-columns: 1fr; padding: 1rem; gap: 1rem; overflow: visible; }
   form.panel { max-height: none; overflow: visible; }
-  .preview-wrap { overflow: visible; }
+  /* プレビューとコピーを先頭に出し、スクロールしても上に留める */
+  .preview-wrap {
+    overflow: visible;
+    order: -1;
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    gap: 0.5rem;
+    padding: 0.6rem;
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    margin: 0 -1rem;
+  }
+  .preview-box { flex: none; height: 26vh; min-height: 150px; padding: 0.75rem; }
+  .url-line { display: none; }
   /* モバイル: タッチターゲット拡大 */
   .resize-handle { width: 16px; height: 16px; }
   .handle-tl { top: -9px; left: -9px; }
@@ -559,6 +572,41 @@ form.panel::-webkit-scrollbar-thumb {
 }
 
 /* Keynote 風セクションプレート */
+.more-settings {
+  margin-top: 1.1rem;
+  border-top: 1px solid var(--border);
+}
+.more-settings > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.75rem 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.more-settings > summary::-webkit-details-marker { display: none; }
+.more-settings > summary::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--transition);
+  flex: none;
+}
+.more-settings[open] > summary::before { transform: rotate(45deg); }
+.more-settings > summary:hover { color: var(--accent); }
+.more-settings > summary .more-hint {
+  font-weight: 400;
+  font-size: 0.72rem;
+  color: var(--text-faint);
+}
+.more-settings[open] > summary .more-hint { display: none; }
+.more-settings-body { padding-top: 0.5rem; }
 .fill-section,
 .effect-section {
   display: flex;
@@ -858,7 +906,9 @@ input[type=range]::-moz-range-thumb {
 
 /* row */
 .row { display: flex; gap: 0.75rem; }
-.row > * { flex: 1; }
+.row > * { flex: 1; min-width: 0; }
+/* 並べた欄は入力を縮めて収める (狭い画面で単位が切れないように) */
+.row .field input[type=number] { min-width: 0; width: auto; flex: 1 1 0; }
 
 /* サイズ row: 4 つの数値入力をコンパクトに */
 .size-row { gap: 0.45rem; }
@@ -1221,7 +1271,13 @@ input[type=range]::-moz-range-thumb {
   .page-menu-btn:hover,
   .page-menu-btn[aria-expanded="true"] { background: var(--header-hover); color: var(--header-fg); }
   .page-menu .share-menu { top: calc(100% + 4px); right: 0; left: auto; }
-  .fav-pane { top: 44px; width: min(320px, 100vw); }
+  .fav-pane { top: 0; width: min(320px, 100vw); }
+  /* サイズの 4 欄は 2×2 に折り返す (1 行だと 3 桁の値が切れる) */
+  .size-row { flex-wrap: wrap; row-gap: 0.5rem; }
+  .size-row .field { flex: 1 1 40%; margin-bottom: 0; }
+  .size-row .field > label { min-width: 2.2rem; }
+  /* 固定したプレビューの下からメニューが切れないよう、下向きに開く */
+  .copy-bar .share-menu { top: calc(100% + 4px); bottom: auto; }
 }
 
 /* help text */
@@ -1282,19 +1338,15 @@ input[type=range]::-moz-range-thumb {
   background: var(--error-soft);
 }
 .preset-btn.random-btn {
-  background: transparent;
-  border: 0;
-  padding: 0.25rem;
+  background: var(--surface);
+  padding: 0.25rem 0.65rem 0.25rem 0.5rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
-}
-.preset-btn.random-btn:hover {
-  background: transparent;
-  border: 0;
-  color: var(--accent);
+  flex: none;
 }
 .preset-btn.random-btn .dice-icon {
-  width: 22px;
-  height: 22px;
+  width: 16px;
+  height: 16px;
 }
 @keyframes diceSpin {
   from { transform: rotate(0deg); }
@@ -1364,7 +1416,7 @@ input[type=range]::-moz-range-thumb {
 }
 
 
-/* テキスト入力ラッパ: 絵文字トリガをコーナーに重ねるため relative */
+/* テキスト入力ラッパ (絵文字パネルの位置の基準) */
 .text-input-wrap {
   position: relative;
   width: 100%;
@@ -1373,101 +1425,41 @@ input[type=range]::-moz-range-thumb {
 .text-input-wrap textarea {
   width: 100%;
   display: block;
-  /* 右下にツール群を配置するため余白を確保 */
-  padding-right: 5.5rem;
-  padding-bottom: 2.4rem;
 }
 
-/* テキスト下部のツール群 (数式 / 絵文字) */
+/* テキスト欄の下のモード切替 (アイコン + 短いラベルのチップ) */
 .text-tools {
-  position: absolute;
-  bottom: 0.5rem;
-  right: 1.1rem; /* リサイズグリップを避ける */
-  display: inline-flex;
-  gap: 0.3rem;
-  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
 }
 .text-tool-btn {
-  width: 1.85rem;
-  height: 1.85rem;
-  padding: 0;
-  border: 1px solid transparent;
-  background: var(--bg-elev);
-  color: var(--text-muted);
-  border-radius: var(--radius-md);
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  opacity: 0.55;
-  transition: all var(--transition-fast);
+  gap: 0.3rem;
+  padding: 0.25rem 0.65rem 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  border-radius: 99px;
   font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: all var(--transition-fast);
 }
-.text-input-wrap:hover .text-tool-btn,
-.text-tool-btn:focus-visible {
-  opacity: 1;
-  border-color: var(--border);
+.text-tool-btn svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
 }
 .text-tool-btn:hover {
   border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.math-btn .math-btn-icon {
-  font-size: 1.1rem;
-  line-height: 1;
-  font-family: 'Times New Roman', serif;
-  font-weight: 700;
-  font-style: italic;
-}
-.math-btn[aria-pressed="true"] {
-  opacity: 1;
-  background: var(--violet-soft);
-  border-color: var(--violet);
-  color: var(--violet);
-}
-.vertical-btn .vertical-btn-icon {
-  font-size: 0.85rem;
-  line-height: 1;
-  font-family: 'Hiragino Mincho ProN', 'Yu Mincho', YuMincho, 'Noto Serif JP', serif;
-  font-weight: 600;
-  writing-mode: vertical-rl;
-  text-orientation: upright;
-  letter-spacing: -0.05em;
-}
-.vertical-btn[aria-pressed="true"] {
-  opacity: 1;
-  background: var(--accent-soft);
-  border-color: var(--accent);
   color: var(--accent);
 }
-.wrap-btn .wrap-btn-icon {
-  width: 1.15rem;
-  height: 1.15rem;
-  display: block;
-}
-.wrap-btn[aria-pressed="true"] {
-  opacity: 1;
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.count-btn .count-btn-icon {
-  font-size: 1rem;
-  line-height: 1;
-}
-.count-btn[aria-pressed="true"] {
-  opacity: 1;
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.qr-btn .qr-btn-icon {
-  width: 1.1rem;
-  height: 1.1rem;
-  display: block;
-}
-.qr-btn[aria-pressed="true"] {
-  opacity: 1;
+.text-tool-btn[aria-pressed="true"],
+.text-tool-btn[aria-expanded="true"] {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
@@ -1505,20 +1497,6 @@ form.qr-mode .grad-only {
   color: var(--accent);
   font-size: 0.72rem;
 }
-/* 絵文字トリガ: 既存のスタイル踏襲 */
-.emoji-trigger .emoji-trigger-icon {
-  font-size: 1.05rem;
-  line-height: 1;
-  filter: grayscale(0.05);
-  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
-}
-.emoji-trigger[aria-expanded="true"] {
-  opacity: 1;
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 /* 絵文字パネル: フローティング・ポップオーバー (form の overflow を抜けるため fixed) */
 .emoji-panel {
   position: fixed;
@@ -2160,32 +2138,33 @@ footer a:hover { color: var(--accent); }
     <h2 style="margin-top:0;">テキスト</h2>
     <div class="stack">
       <div class="text-input-wrap">
-        <textarea id="text" placeholder="Type... / 入力..."></textarea>
+        <textarea id="text" placeholder="sample" aria-label="アイコンにする文字"></textarea>
         <div class="text-tools">
           <button type="button" id="wrapBtn" class="text-tool-btn wrap-btn qr-hide" title="幅に応じて自動改行" aria-label="自動改行モード切替" aria-pressed="false">
-            <svg class="wrap-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="3" y1="6" x2="21" y2="6"/>
-              <path d="M3 12h15a3 3 0 0 1 0 6h-4"/>
-              <polyline points="16 16 14 18 16 20"/>
-              <line x1="3" y1="18" x2="10" y2="18"/>
-            </svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><path d="M3 12h15a3 3 0 0 1 0 6h-4"/><polyline points="16 16 14 18 16 20"/><line x1="3" y1="18" x2="10" y2="18"/></svg>
+            自動改行
           </button>
           <button type="button" id="verticalBtn" class="text-tool-btn vertical-btn qr-hide" title="縦書きモード" aria-label="縦書きモード切替" aria-pressed="false">
-            <span class="vertical-btn-icon" aria-hidden="true">縦</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="15" y1="3" x2="15" y2="17"/><polyline points="11 13 15 17 19 13"/><line x1="7" y1="3" x2="7" y2="21"/></svg>
+            縦書き
           </button>
           <button type="button" id="mathBtn" class="text-tool-btn math-btn qr-hide" title="数式モード (TeX / LaTeX)" aria-label="数式モード切替" aria-pressed="false">
-            <span class="math-btn-icon" aria-hidden="true">∑</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 4H6l6 8-6 8h12"/></svg>
+            数式
           </button>
           <button type="button" id="countBtn" class="text-tool-btn count-btn qr-hide" title="カウントダウン / カウントアップ (基準日までの残り・経過日数を {d} に埋め込む)" aria-label="カウントダウン/アップ切替" aria-pressed="false">
-            <span class="count-btn-icon" aria-hidden="true">📅</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg>
+            日数
           </button>
           <button type="button" id="qrBtn" class="text-tool-btn qr-btn" title="QR コードモード (テキストや URL を QR コードにする)" aria-label="QR コードモード切替" aria-pressed="false">
-            <svg class="qr-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm1-9h2v2H6zm11 0h2v2h-2zM6 16h2v2H6zm7-3h2v2h-2zm2 2h2v2h-2zm2-2h4v2h-4zm-4 4h2v4h-2zm4 2h4v2h-4zm2-2h2v2h-2z"/>
             </svg>
+            QR コード
           </button>
           <button type="button" id="emojiBtn" class="text-tool-btn emoji-trigger" title="絵文字を挿入" aria-label="絵文字を挿入" aria-expanded="false">
-            <span class="emoji-trigger-icon" aria-hidden="true">😀</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+            絵文字
           </button>
         </div>
         <input type="checkbox" id="math" hidden>
@@ -2226,8 +2205,9 @@ footer a:hover { color: var(--accent); }
       <h2 style="margin:0;">塗り</h2>
       <div class="row-head-tools">
         <div class="contrast-label" id="contrastLabel" hidden></div>
-        <button type="button" id="random" class="preset-btn random-btn" title="ランダムな配色 (WCAG AA)" aria-label="ランダムな配色">
+        <button type="button" id="random" class="preset-btn random-btn" title="読みやすい配色をおまかせで選ぶ (R)" aria-label="配色をおまかせで選ぶ">
           <svg class="dice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.3" fill="currentColor" stroke="none"/></svg>
+          おまかせ
         </button>
       </div>
     </div>
@@ -2292,7 +2272,7 @@ footer a:hover { color: var(--accent); }
     <h2 class="qr-hide">文字</h2>
     <div class="field qr-hide"><label>フォント</label>
       <select id="font"></select>
-      <button type="button" id="randomFont" class="preset-btn random-btn" title="フォントをランダム選択" aria-label="フォントをランダム選択">
+      <button type="button" id="randomFont" class="preset-btn random-btn" title="フォントをおまかせで選ぶ (F)" aria-label="フォントをおまかせで選ぶ">
         <svg class="dice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.3" fill="currentColor" stroke="none"/></svg>
       </button>
     </div>
@@ -2367,15 +2347,6 @@ footer a:hover { color: var(--accent); }
           <option value="justify">両端</option>
         </select>
       </div>
-    <div class="row qr-hide">
-      <div class="field"><label>行高</label>
-        <input type="number" id="lh" value="1.2" step="0.1" min="0.5" max="3">
-      </div>
-      <div class="field"><label>字間</label>
-        <input type="number" id="ls" value="0" step="0.5" min="-20" max="50"><span class="unit">px</span>
-      </div>
-    </div>
-
     <h2>サイズ</h2>
     <div class="row size-row">
       <div class="field"><label>幅</label>
@@ -2387,32 +2358,45 @@ footer a:hover { color: var(--accent); }
       <div class="field"><label>角丸</label>
         <input type="number" id="radius" value="0" min="0" max="500"></div>
     </div>
-    <div class="field qr-hide">
-      <label>回転</label>
-      <button type="button" id="rotateBtn" class="rotate-btn" title="90° ずつ回転" aria-label="90° ずつ回転">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 4 21 10 15 10"/></svg>
-        <span id="rotateLabel">0°</span>
-      </button>
-      <input type="hidden" id="rotate" value="0">
-    </div>
+    <details class="more-settings qr-hide" id="moreSettings">
+      <summary>詳細 <span class="more-hint">行高・字間・回転・影・縁取り</span></summary>
+      <div class="more-settings-body">
+        <div class="row">
+          <div class="field"><label>行高</label>
+            <input type="number" id="lh" value="1.2" step="0.1" min="0.5" max="3">
+          </div>
+          <div class="field"><label>字間</label>
+            <input type="number" id="ls" value="0" step="0.5" min="-20" max="50"><span class="unit">px</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>回転</label>
+          <button type="button" id="rotateBtn" class="rotate-btn" title="90° ずつ回転" aria-label="90° ずつ回転">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 4 21 10 15 10"/></svg>
+            <span id="rotateLabel">0°</span>
+          </button>
+          <input type="hidden" id="rotate" value="0">
+        </div>
 
-    <h2 class="qr-hide">効果</h2>
-    <div class="effect-section qr-hide">
-      <div class="field decor-field">
-        <label>影</label>
-        <input type="checkbox" id="shadow">
-        <input type="color" id="shadowColor" value="#000000" title="影の色">
-        <span class="unit">ぼかし</span>
-        <input type="number" id="shadowBlur" value="4" min="0" max="40" step="1">
+        <h2>効果</h2>
+        <div class="effect-section">
+          <div class="field decor-field">
+            <label>影</label>
+            <input type="checkbox" id="shadow">
+            <input type="color" id="shadowColor" value="#000000" title="影の色">
+            <span class="unit">ぼかし</span>
+            <input type="number" id="shadowBlur" value="4" min="0" max="40" step="1">
+          </div>
+          <div class="field decor-field">
+            <label>縁取り</label>
+            <input type="checkbox" id="stroke">
+            <input type="color" id="strokeColor" value="#000000" title="縁取りの色">
+            <span class="unit">幅</span>
+            <input type="number" id="strokeWidth" value="2" min="0" max="40" step="0.5">
+          </div>
+        </div>
       </div>
-      <div class="field decor-field">
-        <label>縁取り</label>
-        <input type="checkbox" id="stroke">
-        <input type="color" id="strokeColor" value="#000000" title="縁取りの色">
-        <span class="unit">幅</span>
-        <input type="number" id="strokeWidth" value="2" min="0" max="40" step="0.5">
-      </div>
-    </div>
+    </details>
   </form>
 
   <div class="preview-wrap panel">
